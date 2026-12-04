@@ -47,6 +47,7 @@ import {
 
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from '@lexical/html';
 import {
+	$addUpdateTag,
 	$getRoot,
 	$insertNodes,
 	$getSelection,
@@ -377,6 +378,9 @@ const nodes = [
 // Plugins
 // ============================================================================
 
+// Update tag for loading stored content, so autocomplete ignores it.
+const INITIAL_CONTENT_TAG = 'liveblog-initial-content';
+
 /**
  * Plugin to load initial HTML content into the editor.
  * Only loads content once on mount to avoid cursor position issues.
@@ -396,6 +400,7 @@ function InitialContentPlugin( { initialContent } ) {
 		hasLoadedRef.current = true;
 
 		editor.update( () => {
+			$addUpdateTag( INITIAL_CONTENT_TAG );
 			const parser = new DOMParser();
 			const dom = parser.parseFromString( initialContent, 'text/html' );
 			const generatedNodes = $generateNodesFromDOM( editor, dom );
@@ -587,6 +592,11 @@ function ImagePlugin( { handleImageUpload } ) {
 
 const AUTOCOMPLETE_TRIGGERS = [ '@', '#', '/', ':' ];
 
+// The @author and #hashtag terms are sent to the server, so only accept
+// the characters the server-side regexes match.
+const REMOTE_TERM_TRIGGERS = [ '@', '#' ];
+const REMOTE_TERM_PATTERN = /^[\w-]*$/;
+
 /**
  * Get the current trigger and search text from the selection.
  *
@@ -624,6 +634,14 @@ function getTriggerMatch( editor ) {
 
 			// Found a trigger
 			if ( AUTOCOMPLETE_TRIGGERS.includes( char ) ) {
+				const text = textContent.slice( i + 1, offset );
+				if (
+					REMOTE_TERM_TRIGGERS.includes( char ) &&
+					! REMOTE_TERM_PATTERN.test( text )
+				) {
+					return;
+				}
+
 				// Check if trigger is at start of text or preceded by space
 				if (
 					i === 0 ||
@@ -632,7 +650,7 @@ function getTriggerMatch( editor ) {
 				) {
 					result = {
 						trigger: char,
-						text: textContent.slice( i + 1, offset ),
+						text,
 						startOffset: i,
 						endOffset: offset,
 					};
@@ -847,21 +865,34 @@ function AutocompletePlugin( { suggestions, onSearch } ) {
 
 	// Update trigger match when content changes
 	useEffect( () => {
-		return editor.registerUpdateListener( ( { editorState } ) => {
-			editorState.read( () => {
-				const match = getTriggerMatch( editor );
-				setTriggerMatch( match );
-
-				if ( match && onSearch ) {
-					onSearch( match.trigger, match.text );
+		return editor.registerUpdateListener(
+			( { editorState, dirtyLeaves, tags } ) => {
+				// Only search after the user edits text. Loading stored
+				// content or moving the caret must not send a request
+				// built from text the user did not type.
+				if (
+					dirtyLeaves.size === 0 ||
+					tags.has( INITIAL_CONTENT_TAG )
+				) {
+					setTriggerMatch( null );
+					return;
 				}
 
-				// Reset selection when match changes
-				if ( match ) {
-					setSelectedIndex( 0 );
-				}
-			} );
-		} );
+				editorState.read( () => {
+					const match = getTriggerMatch( editor );
+					setTriggerMatch( match );
+
+					if ( match && onSearch ) {
+						onSearch( match.trigger, match.text );
+					}
+
+					// Reset selection when match changes
+					if ( match ) {
+						setSelectedIndex( 0 );
+					}
+				} );
+			}
+		);
 	}, [ editor, onSearch ] );
 
 	// Update menu position based on cursor
