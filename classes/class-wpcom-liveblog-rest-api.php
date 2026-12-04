@@ -412,7 +412,7 @@ class WPCOM_Liveblog_Rest_Api {
 	 * All failure paths return a 404 so the endpoint cannot be used as an oracle for
 	 * post existence or status.
 	 *
-	 * @since 1.12.0
+	 * @since 1.11.1
 	 *
 	 * @param WP_REST_Request $request The REST request.
 	 * @return true|WP_Error True when the request is permitted, otherwise a 404 error.
@@ -452,7 +452,7 @@ class WPCOM_Liveblog_Rest_Api {
 		 * Default behaviour requires that the post exists, has liveblog enabled, and is
 		 * either published or readable by the current user. Filter to loosen or tighten.
 		 *
-		 * @since 1.12.0
+		 * @since 1.11.1
 		 *
 		 * @param bool            $allowed Whether the request is allowed.
 		 * @param int             $post_id The post ID being queried (0 when not supplied).
