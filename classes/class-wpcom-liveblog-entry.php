@@ -269,6 +269,21 @@ class WPCOM_Liveblog_Entry {
 	 * @return string Rendered content.
 	 */
 	public static function render_content( $content, $comment = false ) {
+		// Enforce the restricted list at render time too, so entries stored
+		// before the save-time strip was hardened cannot run a restricted
+		// shortcode. Short-circuiting the tag through core's parser catches every
+		// form do_shortcode() would otherwise execute.
+		$block_restricted = static function ( $output, $tag ) {
+			$restricted = apply_filters( 'liveblog_entry_restrict_shortcodes', self::$restricted_shortcodes );
+
+			if ( is_array( $restricted ) && array_key_exists( $tag, $restricted ) ) {
+				return (string) $restricted[ $tag ];
+			}
+
+			return $output;
+		};
+		add_filter( 'pre_do_shortcode_tag', $block_restricted, 10, 2 );
+
 		if ( apply_filters( 'liveblog_entry_enable_embeds', true ) ) {
 			if ( get_option( 'embed_autourls' ) ) {
 				$wpcom_liveblog_entry_embed = new WPCOM_Liveblog_Entry_Embed();
@@ -280,7 +295,11 @@ class WPCOM_Liveblog_Entry {
 		// Filter image attributes based on allowed list.
 		$content = self::filter_image_attributes( $content );
 
-		return apply_filters( 'comment_text', $content, $comment ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP filter.
+		$content = apply_filters( 'comment_text', $content, $comment ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP filter.
+
+		remove_filter( 'pre_do_shortcode_tag', $block_restricted, 10 );
+
+		return $content;
 	}
 
 	/**
@@ -450,12 +469,22 @@ class WPCOM_Liveblog_Entry {
 
 		do_action( 'liveblog_update_entry', $comment->comment_ID, $args['post_id'] );
 		add_comment_meta( $comment->comment_ID, self::REPLACES_META_KEY, $args['entry_id'] );
+
+		// wp_update_comment() runs `pre_comment_content`, which for users without
+		// unfiltered_html is a stricter kses that can itself reassemble a
+		// restricted shortcode, so filter last, after it and any other filter.
+		$filter_content = static function ( $content ) {
+			return self::filter_entry_content( $content );
+		};
+		add_filter( 'pre_comment_content', $filter_content, PHP_INT_MAX );
 		wp_update_comment(
 			array(
 				'comment_ID'      => $args['entry_id'],
-				'comment_content' => wp_filter_post_kses( $args['content'] ),
+				'comment_content' => $args['content'],
 			)
 		);
+		remove_filter( 'pre_comment_content', $filter_content, PHP_INT_MAX );
+
 		$entry = self::from_comment( $comment );
 		return $entry;
 	}
@@ -581,7 +610,7 @@ class WPCOM_Liveblog_Entry {
 		$new_comment_id = wp_insert_comment(
 			array(
 				'comment_post_ID'      => $args['post_id'],
-				'comment_content'      => wp_filter_post_kses( $args['content'] ),
+				'comment_content'      => self::filter_entry_content( $args['content'] ),
 				'comment_approved'     => 'liveblog',
 				'comment_type'         => 'liveblog',
 				'user_id'              => $args['user']->ID,
@@ -675,6 +704,35 @@ class WPCOM_Liveblog_Entry {
 
 		// Return the original entry arguments with any modifications.
 		return $args;
+	}
+
+	/**
+	 * Sanitize entry content for storage and strip restricted shortcodes from
+	 * the sanitized value.
+	 *
+	 * The `liveblog_before_*_entry` strip runs before kses, but kses can itself
+	 * reassemble a restricted shortcode by removing a disallowed tag or a
+	 * backslash from inside it, so the strip must also run on its output. The
+	 * strip can in turn unbalance attribute quoting in the sanitized markup, so
+	 * kses runs again on anything it changed, until both are stable.
+	 *
+	 * @param string $content Entry content, as accepted by wp_filter_post_kses().
+	 * @return string Sanitized content, slashed as wp_filter_post_kses() returns it.
+	 */
+	private static function filter_entry_content( $content ) {
+		$content = wp_filter_post_kses( $content );
+
+		// Capped so a replacement that itself contains a restricted tag cannot
+		// loop forever; render_content() still blocks anything that survives.
+		for ( $i = 0; $i < 5; $i++ ) {
+			$stripped = self::handle_restricted_shortcodes( array( 'content' => $content ) );
+			if ( $stripped['content'] === $content ) {
+				break;
+			}
+			$content = wp_filter_post_kses( (string) $stripped['content'] );
+		}
+
+		return $content;
 	}
 
 	/**
