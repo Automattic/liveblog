@@ -235,8 +235,9 @@ describe( 'LexicalEditor', () => {
 	} );
 
 	describe( 'image node', () => {
-		const IMG =
-			'<img src="https://example.com/a.jpg" alt="A cat" width="300" height="200" class="wp-image-5 size-medium" srcset="https://example.com/a-300.jpg 300w" data-id="5">';
+		const imgWith = ( extra = '' ) =>
+			`<img src="https://example.com/a.jpg" alt="A cat" width="300" height="200" class="wp-image-5 size-medium" srcset="https://example.com/a-300.jpg 300w" data-id="5"${ extra }>`;
+		const IMG = imgWith();
 
 		const exportedImg = ( html ) =>
 			new DOMParser()
@@ -250,9 +251,8 @@ describe( 'LexicalEditor', () => {
 
 		it( 'keeps allowlisted img attributes and drops the rest', async () => {
 			const { html } = await renderEditor( {
-				initialContent: `<p>${ IMG.replace(
-					'>',
-					' sizes="300px" loading="lazy" title="Cat" style="color:red" onerror="window.pwned=1" onload="window.pwned=1">'
+				initialContent: `<p>${ imgWith(
+					' sizes="300px" loading="lazy" title="Cat" style="color:red" onerror="window.pwned=1" onload="window.pwned=1"'
 				) }</p>`,
 			} );
 
@@ -333,10 +333,7 @@ describe( 'LexicalEditor', () => {
 		it( 'never sets an event handler on the exported element', async () => {
 			const setAttribute = vi.spyOn( Element.prototype, 'setAttribute' );
 			await renderEditor( {
-				initialContent: `<p>${ IMG.replace(
-					'>',
-					' onerror="window.pwned=1">'
-				) }</p>`,
+				initialContent: `<p>${ imgWith( ' onerror="window.pwned=1"' ) }</p>`,
 			} );
 
 			expect(
