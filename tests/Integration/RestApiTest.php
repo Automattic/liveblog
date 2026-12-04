@@ -840,6 +840,102 @@ final class RestApiTest extends TestCase {
 	}
 
 	/**
+	 * Public REST read routes must not serve the text of a deleted entry's edits.
+	 *
+	 * Covers VIPPLUG-521: the edit revisions of a deleted entry used to survive
+	 * the delete, so the entries-by-time, lazyload and single-entry routes kept
+	 * returning the edited text.
+	 */
+	public function test_rest_reads_serve_only_delete_marker_after_deleting_edited_entry(): void {
+		$this->assert_rest_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry() );
+	}
+
+	/**
+	 * Assert that the REST read routes serve only the delete marker.
+	 *
+	 * @param int    $post_id     The liveblog post ID.
+	 * @param string $revision_id The comment ID of the deleted entry's edit revision.
+	 */
+	private function assert_rest_reads_serve_only_delete_marker( int $post_id, string $revision_id ): void {
+		$base      = self::ENDPOINT_BASE . '/' . $post_id;
+		$by_time   = $this->server->dispatch( new WP_REST_Request( 'GET', $base . '/entries/' . strtotime( '-1 hour' ) . '/' . strtotime( '+1 hour' ) ) )->get_data();
+		$lazyload  = $this->server->dispatch( new WP_REST_Request( 'GET', $base . '/lazyload/' . strtotime( '+1 day' ) . '/0' ) )->get_data();
+		$single    = $this->server->dispatch( new WP_REST_Request( 'GET', $base . '/entry/' . $revision_id ) )->get_data();
+		$paged     = $this->server->dispatch( new WP_REST_Request( 'GET', $base . '/get-entries/1/0' ) )->get_data();
+		$responses = compact( 'by_time', 'lazyload', 'single', 'paged' );
+
+		$this->assert_only_delete_markers( $responses );
+		$this->assertCount( 1, $by_time['entries'], 'Entries by time should hold only the delete marker.' );
+		$this->assertSame( array(), $single['entries'], 'The edit revision should not be readable by ID.' );
+	}
+
+	/**
+	 * The legacy permalink read endpoints must not serve the text of a deleted
+	 * entry's edits either. They build their JSON with the same WPCOM_Liveblog
+	 * methods that the ajax_* handlers pass to json_return().
+	 */
+	public function test_legacy_reads_serve_only_delete_marker_after_deleting_edited_entry(): void {
+		$this->assert_legacy_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry() );
+	}
+
+	/**
+	 * Assert that the legacy read endpoints serve only the delete marker.
+	 *
+	 * @param int    $post_id     The liveblog post ID.
+	 * @param string $revision_id The comment ID of the deleted entry's edit revision.
+	 */
+	private function assert_legacy_reads_serve_only_delete_marker( int $post_id, string $revision_id ): void {
+		WPCOM_Liveblog::$post_id = $post_id;
+
+		$responses = array(
+			'by_time'  => WPCOM_Liveblog::get_entries_by_time( strtotime( '-1 hour' ), strtotime( '+1 hour' ) ),
+			'lazyload' => WPCOM_Liveblog::get_lazyload_entries( strtotime( '+1 day' ), 0 ),
+			'single'   => WPCOM_Liveblog::get_single_entry( $revision_id ),
+		);
+
+		$this->assert_only_delete_markers( $responses );
+		$this->assertCount( 1, $responses['by_time']['entries'], 'Entries by time should hold only the delete marker.' );
+		$this->assertSame( array(), $responses['single']['entries'], 'The edit revision should not be readable by ID.' );
+	}
+
+	/**
+	 * Create a liveblog post with one entry that was edited and then deleted.
+	 *
+	 * @return array{0: int, 1: string} The post ID and the edit revision's comment ID.
+	 */
+	private function create_deleted_edited_entry(): array {
+		$post_id = $this->create_liveblog_post();
+		$user    = self::factory()->user->create_and_get();
+		$entry   = $this->insert_entries( 1, array( 'post_id' => $post_id ) )[0];
+		$args    = array(
+			'post_id'  => $post_id,
+			'entry_id' => $entry->get_id(),
+			'user'     => $user,
+		);
+
+		$revision = WPCOM_Liveblog_Entry::update( array_merge( $args, array( 'content' => 'Edited text that was later deleted' ) ) );
+		WPCOM_Liveblog_Entry::delete( array_merge( $args, array( 'content' => '' ) ) );
+
+		$this->assertNull( get_comment( $revision->get_id() ), 'The edit revision should be deleted.' );
+
+		return array( $post_id, $revision->get_id() );
+	}
+
+	/**
+	 * Assert that every entry in the read responses is an empty delete marker.
+	 *
+	 * @param array<string, array> $responses Read responses keyed by route name.
+	 */
+	private function assert_only_delete_markers( array $responses ): void {
+		foreach ( $responses as $route => $response ) {
+			foreach ( $response['entries'] as $entry ) {
+				$this->assertSame( 'delete', $entry->type, "{$route} should not serve an edit of a deleted entry." );
+				$this->assertSame( '', $entry->content, "{$route} should not serve the deleted text." );
+			}
+		}
+	}
+
+	/**
 	 * Data provider for non-public liveblog posts.
 	 *
 	 * Each entry is a post_status that should not expose liveblog entries to anonymous

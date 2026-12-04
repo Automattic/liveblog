@@ -491,6 +491,9 @@ class WPCOM_Liveblog_Entry {
 		$orphaned_updates = get_comments(
 			array(
 				'post_id'         => $args['post_id'],
+				// Entries use a custom status, which the default 'all' status excludes.
+				'status'          => 'liveblog',
+				'type'            => 'liveblog',
 				'meta_key'        => self::REPLACES_META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 				'meta_value'      => $args['entry_id'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 				'comment__not_in' => array( $comment->comment_ID ), // Exclude the delete entry we just created.
