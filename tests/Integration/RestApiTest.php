@@ -11,6 +11,7 @@ namespace Automattic\Liveblog\Tests\Integration;
 
 use ReflectionClass;
 use Yoast\WPTestUtils\WPIntegration\TestCase;
+use WP_Comment;
 use WP_REST_Request;
 use WPCOM_Liveblog;
 use WPCOM_Liveblog_Entry;
@@ -851,6 +852,22 @@ final class RestApiTest extends TestCase {
 	}
 
 	/**
+	 * Sites that deleted edited entries before the fix still store the orphaned
+	 * edit revisions. The REST read routes must not serve those either.
+	 */
+	public function test_rest_reads_hide_orphaned_edit_revisions_left_by_earlier_deletes(): void {
+		$this->assert_rest_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry( true ) );
+	}
+
+	/**
+	 * Sites that deleted edited entries before the fix still store the orphaned
+	 * edit revisions. The legacy read endpoints must not serve those either.
+	 */
+	public function test_legacy_reads_hide_orphaned_edit_revisions_left_by_earlier_deletes(): void {
+		$this->assert_legacy_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry( true ) );
+	}
+
+	/**
 	 * Assert that the REST read routes serve only the delete marker.
 	 *
 	 * @param int    $post_id     The liveblog post ID.
@@ -901,9 +918,11 @@ final class RestApiTest extends TestCase {
 	/**
 	 * Create a liveblog post with one entry that was edited and then deleted.
 	 *
+	 * @param bool $keep_revision Recreate data from before the fix, where the
+	 *                            delete left the edit revision in place.
 	 * @return array{0: int, 1: string} The post ID and the edit revision's comment ID.
 	 */
-	private function create_deleted_edited_entry(): array {
+	private function create_deleted_edited_entry( bool $keep_revision = false ): array {
 		$post_id = $this->create_liveblog_post();
 		$user    = self::factory()->user->create_and_get();
 		$entry   = $this->insert_entries( 1, array( 'post_id' => $post_id ) )[0];
@@ -914,9 +933,18 @@ final class RestApiTest extends TestCase {
 		);
 
 		$revision = WPCOM_Liveblog_Entry::update( array_merge( $args, array( 'content' => 'Edited text that was later deleted' ) ) );
-		WPCOM_Liveblog_Entry::delete( array_merge( $args, array( 'content' => '' ) ) );
 
-		$this->assertNull( get_comment( $revision->get_id() ), 'The edit revision should be deleted.' );
+		// Hide the revision from the orphan lookup, as the pre-fix query did.
+		$hide_revision = static function ( $query ) use ( $revision ) {
+			$query->query_vars['comment__not_in'] = array_merge( wp_parse_id_list( $query->query_vars['comment__not_in'] ), array( (int) $revision->get_id() ) );
+		};
+		if ( $keep_revision ) {
+			add_action( 'pre_get_comments', $hide_revision );
+		}
+		WPCOM_Liveblog_Entry::delete( array_merge( $args, array( 'content' => '' ) ) );
+		remove_action( 'pre_get_comments', $hide_revision );
+
+		$this->assertSame( $keep_revision, get_comment( $revision->get_id() ) instanceof WP_Comment, 'The edit revision should survive only in pre-fix data.' );
 
 		return array( $post_id, $revision->get_id() );
 	}

@@ -98,7 +98,7 @@ class WPCOM_Liveblog_Entry_Query {
 			unset( $args['number'] );
 		}
 
-		return self::remove_replaced_entries( $this->get( $args ), $number );
+		return self::remove_replaced_entries( self::remove_updates_of_deleted_entries( $this->get( $args ) ), $number );
 	}
 
 	/**
@@ -240,11 +240,11 @@ class WPCOM_Liveblog_Entry_Query {
 		$cached_entries_asc_key = $this->key . '_entries_asc_' . $this->post_id;
 		$cached_entries_asc     = wp_cache_get( $cached_entries_asc_key, 'liveblog' );
 		if ( false !== $cached_entries_asc ) {
-			return $cached_entries_asc;
+			return self::remove_updates_of_deleted_entries( $cached_entries_asc );
 		}
 		$all_entries_asc = $this->get( array( 'order' => 'ASC' ) );
 		wp_cache_set( $cached_entries_asc_key, $all_entries_asc, 'liveblog' );
-		return $all_entries_asc;
+		return self::remove_updates_of_deleted_entries( $all_entries_asc );
 	}
 
 	/**
@@ -289,6 +289,38 @@ class WPCOM_Liveblog_Entry_Query {
 		}
 
 		return $entries_by_id;
+	}
+
+	/**
+	 * Remove edits of entries that have since been deleted.
+	 *
+	 * Before 1.13.1, deleting an edited entry left its edit revisions in
+	 * place, so stored data can hold edits whose original entry is gone. A
+	 * delete marker for the same original means those edits must not be served.
+	 *
+	 * @param array $entries The entries to filter.
+	 * @return array Filtered entries, reindexed.
+	 */
+	private static function remove_updates_of_deleted_entries( $entries ) {
+		$deleted = array();
+		foreach ( (array) $entries as $entry ) {
+			if ( 'delete' === $entry->get_type() ) {
+				$deleted[ $entry->replaces ] = true;
+			}
+		}
+
+		if ( empty( $deleted ) ) {
+			return $entries;
+		}
+
+		return array_values(
+			array_filter(
+				$entries,
+				static function ( $entry ) use ( $deleted ) {
+					return 'update' !== $entry->get_type() || ! isset( $deleted[ $entry->replaces ] );
+				}
+			)
+		);
 	}
 
 	/**
