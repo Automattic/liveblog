@@ -29,11 +29,14 @@ class WPCOM_Liveblog_Entry_Query {
 	/**
 	 * Constructor.
 	 *
+	 * The post ID is cast so the entries cache key is always built from an
+	 * integer, whatever the caller passes.
+	 *
 	 * @param int    $post_id The post ID.
 	 * @param string $key     The comment type key.
 	 */
 	public function __construct( $post_id, $key ) {
-		$this->post_id = $post_id;
+		$this->post_id = absint( $post_id );
 		$this->key     = $key;
 	}
 

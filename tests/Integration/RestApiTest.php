@@ -38,10 +38,22 @@ final class RestApiTest extends TestCase {
 	public function set_up(): void {
 		parent::set_up();
 
-		// Reset WPCOM_Liveblog static state that leaks between tests. The private
-		// $entry_query is cached on first use and bound to whatever $post_id was
-		// current at that moment, so subsequent tests against a different post
-		// would otherwise see zero entries via the stale query.
+		$this->reset_liveblog_state();
+
+		global $wp_rest_server;
+		$wp_rest_server = new SpyRestServer();
+		$this->server   = $wp_rest_server;
+		do_action( 'rest_api_init' );
+	}
+
+	/**
+	 * Reset WPCOM_Liveblog static state that leaks between requests.
+	 *
+	 * The private $entry_query is cached on first use and bound to whatever
+	 * $post_id was current at that moment, so later requests against a
+	 * different post would otherwise see zero entries via the stale query.
+	 */
+	private function reset_liveblog_state(): void {
 		$reflection  = new ReflectionClass( WPCOM_Liveblog::class );
 		$entry_query = $reflection->getProperty( 'entry_query' );
 		if ( PHP_VERSION_ID < 80100 ) {
@@ -51,17 +63,14 @@ final class RestApiTest extends TestCase {
 
 		WPCOM_Liveblog::$post_id          = null;
 		WPCOM_Liveblog::$is_rest_api_call = false;
-
-		global $wp_rest_server;
-		$wp_rest_server = new SpyRestServer();
-		$this->server   = $wp_rest_server;
-		do_action( 'rest_api_init' );
 	}
 
 	/**
 	 * Tear down after each test.
 	 */
 	public function tear_down(): void {
+		$this->reset_liveblog_state();
+
 		parent::tear_down();
 
 		global $wp_rest_server;
@@ -982,7 +991,7 @@ final class RestApiTest extends TestCase {
 
 		// Without the password satisfied, the gate denies (404).
 		$request = new WP_REST_Request( 'GET', self::ENDPOINT_BASE . '/' . $post_id . '/entry/1' );
-		$request->set_param( 'post_id', $post_id );
+		$request->set_url_params( array( 'post_id' => (string) $post_id ) );
 		$this->assertWPError( WPCOM_Liveblog_Rest_Api::can_read_liveblog( $request ) );
 
 		// With the password satisfied, the gate allows.
@@ -1355,6 +1364,111 @@ final class RestApiTest extends TestCase {
 		// The malformed content is coerced to a string rather than fatally
 		// erroring; the insert succeeds with empty content.
 		$this->assertEquals( 200, $response->get_status() );
+	}
+
+	/**
+	 * Data provider for malformed `post_id` query values.
+	 *
+	 * Each value is a sprintf() pattern applied to the public post ID, so the
+	 * value int-casts to that post but differs from it as a string. The array
+	 * case is passed as a one-element array of that pattern.
+	 *
+	 * @return array<string, array{0: string|string[]}>
+	 */
+	public static function malformed_post_id_query_values(): array {
+		return array(
+			'space and digits' => array( '%d 3' ),
+			'trailing newline' => array( "%d\n" ),
+			'trailing tab'     => array( "%d\t" ),
+			'decimal'          => array( '%d.3' ),
+			'array'            => array( array( '%d' ) ),
+		);
+	}
+
+	/**
+	 * A query-string `post_id` must not reach the entries cache key on read routes.
+	 *
+	 * The read routes authorise the URL path post ID. A query `post_id` that
+	 * int-casts to the same post but differs as a string (for example `<id> 3`)
+	 * must not be used to build the `liveblog_entries_asc_*` cache key: an
+	 * object cache that strips whitespace from keys would map it onto another
+	 * post's slot, letting an anonymous caller read or overwrite that slot.
+	 *
+	 * The whitespace-stripping cache is simulated by pre-seeding both the raw
+	 * and the stripped keys with a draft liveblog's entries.
+	 *
+	 * @dataProvider malformed_post_id_query_values
+	 *
+	 * @param string|string[] $pattern Query value pattern for `post_id`.
+	 */
+	public function test_read_endpoints_ignore_query_post_id_for_cache_key( $pattern ): void {
+		$public_id = $this->create_liveblog_post();
+		$entry     = $this->insert_entries( 1, array( 'post_id' => $public_id ) )[0];
+
+		$draft_id = $this->create_liveblog_post();
+		$this->insert_entries(
+			1,
+			array(
+				'post_id' => $draft_id,
+				'content' => 'Draft liveblog entry',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $draft_id,
+				'post_status' => 'draft',
+			)
+		);
+
+		$query_value = is_array( $pattern )
+			? array( sprintf( $pattern[0], $public_id ) )
+			: sprintf( $pattern, $public_id );
+		$raw_suffix  = is_array( $query_value ) ? 'Array' : $query_value;
+
+		// Stripping trailing whitespace maps onto the public post's own slot,
+		// which is harmless, so only seed keys that belong to no real post.
+		$draft_entries = ( new \WPCOM_Liveblog_Entry_Query( $draft_id, WPCOM_Liveblog::KEY ) )->get( array( 'order' => 'ASC' ) );
+		$seeded_keys   = array_diff(
+			array_unique(
+				array(
+					WPCOM_Liveblog::KEY . '_entries_asc_' . $raw_suffix,
+					WPCOM_Liveblog::KEY . '_entries_asc_' . preg_replace( '/\s+/', '', $raw_suffix ),
+				)
+			),
+			array( WPCOM_Liveblog::KEY . '_entries_asc_' . $public_id )
+		);
+		foreach ( $seeded_keys as $key ) {
+			wp_cache_set( $key, $draft_entries, 'liveblog' );
+		}
+
+		wp_set_current_user( 0 );
+
+		foreach ( $this->public_read_urls_for_post( $public_id, (int) $entry->get_id() ) as $url ) {
+			$this->reset_liveblog_state();
+
+			$request = new WP_REST_Request( 'GET', $url );
+			$request->set_query_params( array( 'post_id' => $query_value ) );
+			$response = $this->server->dispatch( $request );
+
+			$this->assertSame( 200, $response->get_status(), $url );
+			$this->assertSame( $public_id, WPCOM_Liveblog::$post_id, $url );
+			$this->assertStringNotContainsString(
+				'Draft liveblog entry',
+				wp_json_encode( $response->get_data() ),
+				$url . ' returned an entry from the draft liveblog.'
+			);
+		}
+
+		$url     = self::ENDPOINT_BASE . '/' . $public_id . '/entries/' . strtotime( '-1 hour' ) . '/' . strtotime( '+1 hour' );
+		$request = new WP_REST_Request( 'GET', $url );
+		$request->set_query_params( array( 'post_id' => $query_value ) );
+		$this->reset_liveblog_state();
+		$entries = $this->server->dispatch( $request )->get_data()['entries'];
+		$this->assertSame( array( $entry->get_id() ), wp_list_pluck( $entries, 'id' ) );
+
+		foreach ( $seeded_keys as $key ) {
+			$this->assertSame( $draft_entries, wp_cache_get( $key, 'liveblog' ), "Cache slot {$key} was modified." );
+		}
 	}
 
 	/**
