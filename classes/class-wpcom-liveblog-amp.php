@@ -148,6 +148,7 @@ class WPCOM_Liveblog_AMP {
 		/** This filter is documented in liveblog.php */
 		if ( apply_filters( 'liveblog_load_default_styles', true ) ) {
 			wp_enqueue_style( 'liveblog', plugin_dir_url( __DIR__ ) . 'build/amp.css', array(), WPCOM_Liveblog::VERSION );
+			wp_style_add_data( 'liveblog', 'rtl', 'replace' );
 		}
 	}
 
