@@ -161,6 +161,35 @@ final class EntryTest extends TestCase {
 	}
 
 	/**
+	 * Deleting an edited entry must remove every edit revision of that entry.
+	 *
+	 * Each edit is stored as a separate `liveblog` comment that replaces the
+	 * original. If those revisions survive the delete, the public read routes
+	 * keep serving the edited text.
+	 */
+	public function test_delete_should_remove_edit_revisions_of_the_entry(): void {
+		$entry    = $this->insert_entry();
+		$revision = array();
+		foreach ( array( 'first edit', 'second edit' ) as $content ) {
+			$revision[] = WPCOM_Liveblog_Entry::update(
+				$this->build_entry_args(
+					array(
+						'entry_id' => $entry->get_id(),
+						'content'  => $content,
+					)
+				)
+			);
+		}
+
+		$delete_marker = WPCOM_Liveblog_Entry::delete( $this->build_entry_args( array( 'entry_id' => $entry->get_id() ) ) );
+
+		foreach ( $revision as $update ) {
+			$this->assertNull( get_comment( $update->get_id() ), 'Edit revision should be deleted.' );
+		}
+		$this->assertNotNull( get_comment( $delete_marker->get_id() ), 'Delete marker should remain.' );
+	}
+
+	/**
 	 * The update() method must reject an entry that belongs to a different post.
 	 *
 	 * Defence-in-depth at the mutation sink for HackerOne #3742849 (CWE-639
