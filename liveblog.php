@@ -1367,6 +1367,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 
 			// Load client scripts.
 			wp_enqueue_script( self::KEY, plugins_url( 'build/app.js', __FILE__ ), $dependencies, $version, true );
+			self::set_script_translations();
 
 			if ( self::is_liveblog_editable() ) {
 				self::add_default_plupload_settings();
@@ -1456,6 +1457,43 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 					'edit_entry_submit_label' => __( 'Update', 'liveblog' ),
 				)
 			);
+		}
+
+		/**
+		 * Loads the front-end app's JavaScript translations.
+		 *
+		 * WordPress only loads the translations for a script's own file, but
+		 * the app loads its editor from separate chunk files on demand, and
+		 * translate.wordpress.org ships a translation file for each of them.
+		 * Pass the chunks' translations to the app's script too.
+		 *
+		 * @return void
+		 */
+		public static function set_script_translations() {
+			wp_set_script_translations( self::KEY, 'liveblog' );
+
+			foreach ( (array) glob( plugin_dir_path( __FILE__ ) . 'build/*.bundle.js' ) as $chunk ) {
+				$handle = self::KEY . '-chunk-' . basename( $chunk, '.bundle.js' );
+
+				// load_script_textdomain() finds a script's translations from its registered URL.
+				wp_register_script( $handle, plugins_url( 'build/' . basename( $chunk ), __FILE__ ), array(), self::VERSION, true );
+				$translations = load_script_textdomain( $handle, 'liveblog' );
+				wp_deregister_script( $handle );
+
+				if ( ! $translations ) {
+					continue;
+				}
+
+				// The same snippet WordPress prints for wp_set_script_translations().
+				wp_add_inline_script(
+					self::KEY,
+					sprintf(
+						'( function( domain, translations ) { var localeData = translations.locale_data[ domain ] || translations.locale_data.messages; localeData[""].domain = domain; wp.i18n.setLocaleData( localeData, domain ); } )( "liveblog", %s );',
+						$translations
+					),
+					'before'
+				);
+			}
 		}
 
 		/**
