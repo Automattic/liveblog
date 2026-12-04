@@ -203,9 +203,80 @@ function ResizableImage( { src, alt, width, height, nodeKey } ) {
 	);
 }
 
+// Attributes an image may carry. Anything else (event handlers, style, data-*)
+// is dropped, because exportDOM() sets these on a live <img> element.
+const IMAGE_ATTRIBUTES = [
+	'src',
+	'alt',
+	'width',
+	'height',
+	'class',
+	'srcset',
+	'sizes',
+	'loading',
+	'title',
+];
+
+/**
+ * Whether a URL is http(s) or relative.
+ *
+ * Uses the URL parser so whitespace and control characters are handled the
+ * same way the browser handles them.
+ *
+ * @param {string} url URL to check.
+ * @return {boolean} True if the URL is safe to load.
+ */
+function isSafeImageUrl( url ) {
+	try {
+		const { protocol } = new URL( url, 'https://relative.invalid/' );
+		return protocol === 'https:' || protocol === 'http:';
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Whether every URL in a srcset is safe.
+ *
+ * @param {string} srcset srcset attribute value.
+ * @return {boolean} True if every candidate URL is safe.
+ */
+function isSafeSrcset( srcset ) {
+	return srcset
+		.split( ',' )
+		.map( ( candidate ) => candidate.trim().split( /\s+/ )[ 0 ] )
+		.filter( Boolean )
+		.every( isSafeImageUrl );
+}
+
+/**
+ * Keep only allowlisted image attributes with safe values.
+ *
+ * @param {Object} attributes Attribute name to value map.
+ * @return {Object} Sanitized attributes.
+ */
+function sanitizeImageAttributes( attributes ) {
+	const clean = {};
+	IMAGE_ATTRIBUTES.forEach( ( name ) => {
+		const value = attributes[ name ];
+		if ( value === null || value === undefined ) {
+			return;
+		}
+		const stringValue = String( value );
+		if ( name === 'src' && ! isSafeImageUrl( stringValue ) ) {
+			return;
+		}
+		if ( name === 'srcset' && ! isSafeSrcset( stringValue ) ) {
+			return;
+		}
+		clean[ name ] = stringValue;
+	} );
+	return clean;
+}
+
 /**
  * ImageNode - Custom Lexical node for displaying images.
- * Preserves all attributes from the original <img> element for flexible rendering.
+ * Keeps an allowlisted set of attributes from the original <img> element.
  */
 class ImageNode extends DecoratorNode {
 	__src;
@@ -227,10 +298,15 @@ class ImageNode extends DecoratorNode {
 
 	constructor( src, alt = '', attributes = {}, key ) {
 		super( key );
-		this.__src = src;
-		this.__alt = alt;
-		// Store all attributes, ensuring src and alt are always present
-		this.__attributes = { ...attributes, src, alt };
+		// Every path (paste, importJSON, clone) builds the node here, so
+		// sanitize once. An unsafe src is dropped and leaves an empty image.
+		this.__attributes = sanitizeImageAttributes( {
+			...attributes,
+			src,
+			alt,
+		} );
+		this.__src = this.__attributes.src || '';
+		this.__alt = this.__attributes.alt || '';
 	}
 
 	setDimensions( width, height ) {
@@ -286,12 +362,14 @@ class ImageNode extends DecoratorNode {
 
 	exportDOM() {
 		const img = document.createElement( 'img' );
-		// Export all stored attributes
-		Object.entries( this.__attributes ).forEach( ( [ key, value ] ) => {
-			if ( value !== null && value !== undefined && value !== '' ) {
-				img.setAttribute( key, value );
+		// Sanitize again: this element is live, so a stray handler would run.
+		Object.entries( sanitizeImageAttributes( this.__attributes ) ).forEach(
+			( [ key, value ] ) => {
+				if ( value !== '' ) {
+					img.setAttribute( key, value );
+				}
 			}
-		} );
+		);
 		return { element: img };
 	}
 
@@ -311,12 +389,14 @@ class ImageNode extends DecoratorNode {
 function convertImageElement( domNode ) {
 	if ( domNode instanceof HTMLImageElement ) {
 		const src = domNode.getAttribute( 'src' );
-		if ( src ) {
-			// Collect all attributes from the original element
+		if ( src && isSafeImageUrl( src ) ) {
+			// The constructor drops anything not on the allowlist.
 			const attributes = {};
-			for ( const attr of domNode.attributes ) {
-				attributes[ attr.name ] = attr.value;
-			}
+			IMAGE_ATTRIBUTES.forEach( ( name ) => {
+				if ( domNode.hasAttribute( name ) ) {
+					attributes[ name ] = domNode.getAttribute( name );
+				}
+			} );
 			const alt = attributes.alt || '';
 			return { node: $createImageNode( src, alt, attributes ) };
 		}
