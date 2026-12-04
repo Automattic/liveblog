@@ -1309,6 +1309,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				$version      = isset( $asset_file['version'] ) ? $asset_file['version'] : self::VERSION;
 
 				wp_enqueue_style( self::KEY, plugins_url( 'build/admin.css', __FILE__ ), array(), $version );
+				wp_style_add_data( self::KEY, 'rtl', 'replace' );
 				wp_enqueue_script( 'liveblog-admin', plugins_url( 'build/admin.js', __FILE__ ), $dependencies, $version, false );
 				wp_localize_script(
 					'liveblog-admin',
@@ -1363,6 +1364,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 			 */
 			if ( apply_filters( 'liveblog_load_default_styles', true ) ) {
 				wp_enqueue_style( self::KEY, plugins_url( 'build/app.css', __FILE__ ), array(), $version );
+				wp_style_add_data( self::KEY, 'rtl', 'replace' );
 			}
 
 			// Load client scripts.
