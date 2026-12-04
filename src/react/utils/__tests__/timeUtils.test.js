@@ -38,6 +38,13 @@ describe( 'time utils', () => {
 			expect( result ).toMatch( /ago|year|month/ );
 		} );
 
+		it( 'should format WordPress locales with a variant', () => {
+			const fiveMinutesAgo = Math.floor( Date.now() / 1000 ) - 300;
+			expect( timeAgo( fiveMinutesAgo, 'de_DE_formal' ) ).toBe(
+				'vor 5 Minuten'
+			);
+		} );
+
 		it( 'should format in German when de_DE locale is passed', () => {
 			const fiveMinutesAgo = Math.floor( Date.now() / 1000 ) - 300;
 			const result = timeAgo( fiveMinutesAgo, 'de_DE' );
