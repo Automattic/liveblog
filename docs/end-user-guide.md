@@ -10,11 +10,11 @@ If you can't find the box, be sure that it is toggled on under "Screen Options" 
 
 ## Posting to the Liveblog
 
-To post to the liveblog, navigate to the live post and start typing. Click "Publish Update," and your readers will see the post appear at the top of their screen. That's all there is to it.
+To post to the liveblog, navigate to the live post and start typing in the "Add New Entry" box. Click "Publish New Entry," and your readers will see the entry appear at the top of the liveblog. That's all there is to it.
 
 ## Adding a Photo
 
-To add a photo to your update, simply drag and drop it into the posting box from your desktop. It will upload the image and include a link. To see the image, click "Preview."
+To add a photo to your entry, drag and drop it into the posting box from your desktop, or use the "Insert Image" button in the toolbar. The image uploads to the Media Library and appears in the entry. With "Insert Image" you can crop it first.
 
 You can also add photos from the internet by pasting in the direct URL to the image.
 
@@ -24,19 +24,17 @@ To embed media, paste the URL into the posting box on its own line. WordPress's 
 
 ## Formatting a Post
 
-The liveblog posting box takes standard HTML formatting. To format text, simply wrap it in HTML tags.
+The posting box has three tabs:
 
-Examples:
-
-* `<strong>bold</strong>`
-* `<em>italic</em>`
-* `<u>underline</u>`
+* **Visual** — format text with the toolbar: bold, italic, underline, ordered and unordered lists, and links. The usual shortcuts (Ctrl+B, Ctrl+I, Ctrl+U) work too.
+* **Text** — edit the entry's HTML directly, for example `<strong>bold</strong>`.
+* **Preview** — see the entry as readers will, with embeds and shortcodes rendered.
 
 Links pasted directly into the posting box are automatically hyperlinked.
 
 ## Editing Previous Posts
 
-While a liveblog is enabled, you can edit previous entries by clicking the "Edit" button next to the entry.
+While a liveblog is enabled, you can edit previous entries by clicking the "Edit" button next to the entry, then "Publish Update" to save the change. The "Delete" button removes an entry after you confirm.
 
 ## Archiving a Liveblog
 
@@ -48,9 +46,9 @@ When a liveblog is archived, editors see a notification that the liveblog must b
 
 The liveblog uses smart updates to make following along easy without overwhelming the reader. If the reader's browser is at the top of the post, new entries appear automatically, briefly highlighted.
 
-If the reader has scrolled down to catch up on previous updates, the liveblog waits before adding new entries. A notification bar appears at the top of the screen instead. Clicking it brings the reader back to the top with new entries loaded.
+If the reader has scrolled down to catch up on previous updates, or is on a later page of entries, the liveblog waits before adding new entries. A button such as "3 new entries available" appears at the top of the liveblog instead. Clicking it loads the new entries and scrolls to them.
 
-Post times are relative ("2 minutes ago") and update every minute.
+Entry times are shown relative to now ("2 minutes ago").
 
 ## Where the Liveblog appears in your theme
 
