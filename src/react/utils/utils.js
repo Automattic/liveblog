@@ -170,8 +170,9 @@ export const getNewestEntry = ( current, update, entries = false ) => {
 export const timeAgo = ( timestamp, locale = 'en_US' ) => {
 	const seconds = Math.floor( Date.now() / 1000 ) - timestamp;
 
-	// Convert WordPress locale format (de_DE) to BCP 47 format (de-DE)
-	const bcp47Locale = locale.replace( '_', '-' );
+	// Convert WordPress locale format (de_DE) to BCP 47 format (de-DE). Drop
+	// variants such as de_DE_formal, which aren't valid language tags.
+	const bcp47Locale = locale.split( '_' ).slice( 0, 2 ).join( '-' );
 
 	const rtf = new Intl.RelativeTimeFormat( bcp47Locale, { numeric: 'auto' } );
 
