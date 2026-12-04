@@ -255,4 +255,13 @@ final class EntryQueryTest extends TestCase {
 	public static function get_entry_id( WPCOM_Liveblog_Entry $entry ): int {
 		return (int) $entry->get_id();
 	}
+
+	/**
+	 * The constructor casts the post ID so the entries cache key is always built from an integer.
+	 */
+	public function test_constructor_casts_post_id_to_int(): void {
+		$query = new WPCOM_Liveblog_Entry_Query( "12 3\n", 'liveblog' );
+
+		$this->assertSame( 12, $query->post_id );
+	}
 }

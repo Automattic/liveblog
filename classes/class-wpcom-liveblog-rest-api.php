@@ -425,7 +425,7 @@ class WPCOM_Liveblog_Rest_Api {
 		// callback, after the permission check has already passed).
 		WPCOM_Liveblog::$is_rest_api_call = true;
 
-		$post_id = (int) $request->get_param( 'post_id' );
+		$post_id = self::get_authorised_post_id( $request );
 		$post    = $post_id > 0 ? get_post( $post_id ) : null;
 
 		// The post-status gate is necessary but not sufficient: a password-protected post
@@ -506,22 +506,24 @@ class WPCOM_Liveblog_Rest_Api {
 	}
 
 	/**
-	 * Get the authorised target post ID for a write request from the URL path.
+	 * Get the authorised target post ID for a request from the URL path.
 	 *
-	 * Write routes are scoped to the post in the route URL, and the write
-	 * permission callback ({@see can_edit_liveblog_entries()}) authorises against
-	 * that same value. Handlers must therefore read the post ID from the URL path
-	 * parameters and never from get_param(): WP_REST_Request::get_param() resolves
-	 * JSON body, POST body, and query-string parameters ahead of URL path
-	 * parameters, so a body or query `post_id` could otherwise re-target the action
-	 * at a post the caller is not authorised to edit (CWE-639).
+	 * Read and write routes are scoped to the post in the route URL, and their
+	 * permission callbacks ({@see can_read_liveblog()} and
+	 * {@see can_edit_liveblog_entries()}) authorise against that same value.
+	 * Handlers must therefore read the post ID from the URL path parameters and
+	 * never from get_param(): WP_REST_Request::get_param() resolves JSON body,
+	 * POST body, and query-string parameters ahead of URL path parameters, so a
+	 * body or query `post_id` could otherwise re-target the request at a post the
+	 * caller is not authorised for (CWE-639). The value is cast to an integer so
+	 * the entries cache key always matches the post that was authorised.
 	 *
 	 * @param WP_REST_Request $request The REST request.
 	 * @return int The post ID from the URL path, or 0 when absent.
 	 */
 	private static function get_authorised_post_id( WP_REST_Request $request ) {
 		$url_params = $request->get_url_params();
-		return isset( $url_params['post_id'] ) ? (int) $url_params['post_id'] : 0;
+		return isset( $url_params['post_id'] ) ? absint( $url_params['post_id'] ) : 0;
 	}
 
 	/**
@@ -534,7 +536,7 @@ class WPCOM_Liveblog_Rest_Api {
 	public static function get_entries( WP_REST_Request $request ) {
 
 		// Get required parameters from the request.
-		$post_id         = $request->get_param( 'post_id' );
+		$post_id         = self::get_authorised_post_id( $request );
 		$start_timestamp = $request->get_param( 'start_time' );
 		$end_timestamp   = $request->get_param( 'end_time' );
 
@@ -597,7 +599,7 @@ class WPCOM_Liveblog_Rest_Api {
 	public static function get_lazyload_entries( WP_REST_Request $request ) {
 
 		// Get required parameters from the request.
-		$post_id       = $request->get_param( 'post_id' );
+		$post_id       = self::get_authorised_post_id( $request );
 		$max_timestamp = $request->get_param( 'max_time' );
 		$min_timestamp = $request->get_param( 'min_time' );
 
@@ -622,7 +624,7 @@ class WPCOM_Liveblog_Rest_Api {
 	public static function get_single_entry( WP_REST_Request $request ) {
 
 		// Get required parameters from the request.
-		$post_id  = $request->get_param( 'post_id' );
+		$post_id  = self::get_authorised_post_id( $request );
 		$entry_id = $request->get_param( 'entry_id' );
 
 		self::set_liveblog_vars( $post_id );
@@ -745,7 +747,7 @@ class WPCOM_Liveblog_Rest_Api {
 	public static function get_entries_paged( WP_REST_Request $request ) {
 
 		// Get required parameters from the request.
-		$post_id          = $request->get_param( 'post_id' );
+		$post_id          = self::get_authorised_post_id( $request );
 		$page             = $request->get_param( 'page' );
 		$last_known_entry = $request->get_param( 'last_known_entry' );
 
@@ -770,7 +772,7 @@ class WPCOM_Liveblog_Rest_Api {
 	public static function get_key_events( WP_REST_Request $request ) {
 
 		// Get required parameters from the request.
-		$post_id = $request->get_param( 'post_id' );
+		$post_id = self::get_authorised_post_id( $request );
 
 		self::set_liveblog_vars( $post_id );
 
@@ -793,7 +795,7 @@ class WPCOM_Liveblog_Rest_Api {
 	public static function jump_to_key_event( WP_REST_Request $request ) {
 
 		// Get required parameters from the request.
-		$post_id          = $request->get_param( 'post_id' );
+		$post_id          = self::get_authorised_post_id( $request );
 		$id               = $request->get_param( 'id' );
 		$last_known_entry = $request->get_param( 'last_known_entry' );
 
@@ -815,7 +817,7 @@ class WPCOM_Liveblog_Rest_Api {
 	 */
 	private static function set_liveblog_vars( $post_id ) {
 		WPCOM_Liveblog::$is_rest_api_call = true;
-		WPCOM_Liveblog::$post_id          = $post_id;
+		WPCOM_Liveblog::$post_id          = absint( $post_id );
 	}
 
 	/**
