@@ -413,9 +413,36 @@ class WPCOM_Liveblog_AMP {
 			$entries[ $key ]->date           = self::get_entry_date( $entry );
 			$entries[ $key ]->update_time    = $entry->timestamp;
 			$entries[ $key ]->share_link_amp = self::build_single_entry_permalink( $permalink, $entry->id );
+			$entries[ $key ]->content        = self::escape_restricted_shortcodes( $entry->content );
 		}
 
 		return $entries;
+	}
+
+	/**
+	 * Stop restricted shortcodes in entry content from running on AMP.
+	 *
+	 * AMP appends the raw entry content inside `the_content` before core's
+	 * do_shortcode() runs, so render_content() never sees it. Sanitize first, as
+	 * the template does, because kses can reassemble a split shortcode. Then
+	 * encode the opening bracket of each restricted tag, which leaves the markup
+	 * structure untouched and shows the tag as text instead of running it.
+	 *
+	 * @param string $content Entry content.
+	 * @return string Sanitized content with restricted shortcodes neutralized.
+	 */
+	private static function escape_restricted_shortcodes( $content ) {
+		$content    = wp_kses_post( $content );
+		$restricted = apply_filters( 'liveblog_entry_restrict_shortcodes', WPCOM_Liveblog_Entry::$restricted_shortcodes );
+
+		if ( ! is_array( $restricted ) || ! $restricted ) {
+			return $content;
+		}
+
+		$tags = implode( '|', array_map( 'preg_quote', array_keys( $restricted ), array_fill( 0, count( $restricted ), '/' ) ) );
+
+		// Same tag boundary as get_shortcode_regex().
+		return preg_replace( '/\[(?=(?:' . $tags . ')(?![\w-]))/', '&#91;', $content );
 	}
 
 	/**
