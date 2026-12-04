@@ -195,6 +195,38 @@ final class RestApiTest extends TestCase {
 	}
 
 	/**
+	 * A window holding more entries than the cap (100) renders only the oldest
+	 * ones, so a client that fell behind catches up over successive polls.
+	 */
+	public function test_get_entries_by_time_caps_entries_to_oldest(): void {
+		$inserted = $this->setup_entry_test_state( 101 );
+
+		$entries = WPCOM_Liveblog::get_entries_by_time( 0, strtotime( '+1 hour' ) );
+
+		$this->assertSame(
+			array_map(
+				static function ( $entry ) {
+					return (int) $entry->get_id();
+				},
+				array_slice( $inserted, 0, 100 )
+			),
+			array_map( 'intval', wp_list_pluck( $entries['entries'], 'id' ) )
+		);
+		$this->assertSame( $inserted[99]->get_timestamp(), $entries['latest_timestamp'] );
+	}
+
+	/**
+	 * A window within the cap still returns every entry.
+	 */
+	public function test_get_entries_by_time_returns_all_entries_under_cap(): void {
+		$this->setup_entry_test_state( 3 );
+
+		$entries = WPCOM_Liveblog::get_entries_by_time( strtotime( '-1 hour' ), strtotime( '+1 hour' ) );
+
+		$this->assertCount( 3, $entries['entries'] );
+	}
+
+	/**
 	 * Test for valid return values when getting a single entry.
 	 */
 	public function test_get_single_entry_not_empty(): void {
@@ -393,6 +425,20 @@ final class RestApiTest extends TestCase {
 		// TODO: Possibly test for something more specific.
 		$this->assertIsString( $meta_box );
 		$this->assertNotEmpty( $meta_box );
+	}
+
+	/**
+	 * The public entries route renders at most 100 entries for an unbounded window.
+	 */
+	public function test_endpoint_get_entries_caps_entries(): void {
+		$post_id = $this->create_liveblog_post();
+		$this->insert_entries( 101, array( 'post_id' => $post_id ) );
+
+		$request  = new WP_REST_Request( 'GET', self::ENDPOINT_BASE . '/' . $post_id . '/entries/0/' . strtotime( '+1 hour' ) );
+		$response = $this->server->dispatch( $request );
+
+		$this->assertEquals( 200, $response->get_status() );
+		$this->assertCount( 100, $response->get_data()['entries'] );
 	}
 
 	/**

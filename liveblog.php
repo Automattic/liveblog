@@ -108,6 +108,13 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		const DEBUG_REFRESH_INTERVAL = 2;
 
 		/**
+		 * Maximum number of entries rendered by one entries-between-timestamps request.
+		 *
+		 * @var int
+		 */
+		private const MAX_ENTRIES_PER_REQUEST = 100;
+
+		/**
 		 * How often to refresh when window not in focus in seconds.
 		 *
 		 * @var int
@@ -716,8 +723,16 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 			// Get liveblog entries within the start and end boundaries.
 			$all_entries = self::$entry_query->get_all_entries_asc();
 			$entries     = self::$entry_query->find_between_timestamps( $all_entries, $start_timestamp, $end_timestamp );
-			$pages       = false;
-			$per_page    = WPCOM_Liveblog_Lazyloader::get_number_of_entries();
+
+			// Render at most MAX_ENTRIES_PER_REQUEST entries, oldest first. A client
+			// that has fallen behind advances its newest timestamp from the last
+			// entry it receives, so it catches up over successive polls. Only a
+			// burst of more entries than the cap inside one refresh interval would
+			// keep a client from catching up without a reload.
+			$entries = array_slice( $entries, 0, self::MAX_ENTRIES_PER_REQUEST );
+
+			$pages    = false;
+			$per_page = WPCOM_Liveblog_Lazyloader::get_number_of_entries();
 
 			if ( ! empty( $entries ) ) {
 				/**
