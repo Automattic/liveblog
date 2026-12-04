@@ -52,8 +52,11 @@ class WPCOM_Liveblog_Entry_Extend {
 		// This is the autocomplete prefix regex.
 		$regex_prefix = '~(?:(?<!\S)|>?)((?:';
 
-		// This is the autocomplete postfix regex.
-		$regex_postfix = '){1}([0-9_\-\p{L}]*[_\-\p{L}][0-9_\-\p{L}]*))(?:<)?~um';
+		// This is the autocomplete postfix regex. The name is wrapped in an
+		// atomic group because its character classes overlap: without it, a
+		// long run that fails to match (e.g. an emoji with no closing colon)
+		// backtracks quadratically.
+		$regex_postfix = '){1}((?>[0-9_\-\p{L}]*[_\-\p{L}][0-9_\-\p{L}]*)))(?:<)?~um';
 
 		// We loop every feature and set them up individually.
 		foreach ( self::$features as $name ) {
@@ -160,7 +163,8 @@ class WPCOM_Liveblog_Entry_Extend {
 	 * @return array
 	 */
 	public static function fix_links_wrapped_in_div( $entry ) {
-		$entry['content'] = preg_replace( '|(<div(?: [^>]*)?>\s*)(https?://[^\s<>"]+)(\s*<\/div>)|i', '<p>${2}</p>', $entry['content'] );
+		// Attributes exclude `<` so a run of unclosed `<div` tags fails in linear time.
+		$entry['content'] = preg_replace( '|(<div(?: [^<>]*)?>\s*)(https?://[^\s<>"]+)(\s*<\/div>)|i', '<p>${2}</p>', $entry['content'] );
 		return $entry;
 	}
 }
