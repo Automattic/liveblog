@@ -351,8 +351,9 @@ class WPCOM_Liveblog_Entry_Key_Events {
 	 */
 	public static function format_content_first_sentence( $content ) {
 
-		// Grab the first sentence of the content.
-		$content = preg_replace( '/(.*?[?!.](?=\s|$)).*/', '\\1', $content );
+		// Grab the first sentence of the content. Chinese, Japanese, Arabic and
+		// Hindi sentence endings don't need a space after them.
+		$content = preg_replace( '/(.*?(?:[?!.](?=\s|$)|[。！？؟।])).*/u', '\\1', $content );
 
 		// Strip all HTML tags for plain text title.
 		$content = wp_strip_all_tags( $content );
