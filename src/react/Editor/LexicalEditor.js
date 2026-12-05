@@ -10,7 +10,7 @@
 
 import React, { useEffect, useCallback, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { __ } from '@wordpress/i18n';
+import { __, isRTL } from '@wordpress/i18n';
 
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
@@ -143,7 +143,9 @@ function ResizableImage( { src, alt, width, height, nodeKey } ) {
 		}
 
 		const handleMouseMove = ( event ) => {
-			const deltaX = event.clientX - startPos.current.x;
+			// The handle sits on the bottom left in right-to-left languages.
+			const deltaX =
+				( event.clientX - startPos.current.x ) * ( isRTL() ? -1 : 1 );
 			const newWidth = Math.max( 50, startSize.current.width + deltaX );
 			const newHeight = Math.round( newWidth / aspectRatio.current );
 
@@ -988,11 +990,17 @@ function AutocompletePlugin( { suggestions, onSearch } ) {
 			const range = selection.getRangeAt( 0 );
 			const rect = range.getBoundingClientRect();
 
-			// Position below the cursor
-			setMenuPosition( {
-				top: rect.bottom + 4,
-				left: rect.left,
-			} );
+			// Position below the cursor, opening towards the end of the line.
+			setMenuPosition(
+				isRTL()
+					? {
+							top: rect.bottom + 4,
+							right:
+								rootElement.ownerDocument.documentElement
+									.clientWidth - rect.right,
+						}
+					: { top: rect.bottom + 4, left: rect.left }
+			);
 		}
 	}, [ editor, triggerMatch, suggestions ] );
 
@@ -1007,8 +1015,7 @@ function AutocompletePlugin( { suggestions, onSearch } ) {
 			className="liveblog-autocomplete-menu"
 			style={ {
 				position: 'fixed',
-				top: menuPosition.top,
-				left: menuPosition.left,
+				...menuPosition,
 				zIndex: 1000,
 			} }
 		>
