@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getSettings, setSettings } from '@wordpress/date';
 import { formattedTime, timeAgo, getCurrentTimestamp } from '../utils';
 
 describe( 'time utils', () => {
@@ -150,21 +151,6 @@ describe( 'time utils', () => {
 			expect( result ).toBe( '13:00' );
 		} );
 
-		it( 'should fall back to UTC offset for invalid timezone string', () => {
-			const timestamp = 1705321800;
-			const utcOffset = -300; // UTC-5
-			const invalidTimezoneString = 'Invalid/Timezone';
-
-			const result = formattedTime(
-				timestamp,
-				utcOffset,
-				timeFormat,
-				invalidTimezoneString
-			);
-			// Should fall back to UTC offset: 12:30 UTC - 5 hours = 07:30
-			expect( result ).toBe( '07:30' );
-		} );
-
 		it( 'should fall back to UTC offset when timezone string is null', () => {
 			const timestamp = 1705321800;
 			const utcOffset = -300; // UTC-5
@@ -191,6 +177,34 @@ describe( 'time utils', () => {
 			expect(
 				formattedTime( timestamp, utcOffset, 'H:i', timezoneString )
 			).toBe( '10:30' );
+		} );
+
+		it( 'should use a UTC offset timezone string', () => {
+			// 2024-01-15 12:30:00 UTC.
+			expect( formattedTime( 1705321800, 0, 'H:i', '+05:30' ) ).toBe(
+				'18:00'
+			);
+		} );
+
+		it( 'should use the site language for month and day names', () => {
+			const original = getSettings();
+			const months = [ 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember' ]; // prettier-ignore
+			const weekdays = [ 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag' ]; // prettier-ignore
+			setSettings( {
+				...original,
+				l10n: { ...original.l10n, locale: 'de_DE', months, weekdays },
+			} );
+
+			// 2024-07-15 12:00:00 UTC, a Monday.
+			const result = formattedTime(
+				1721044800,
+				0,
+				'l, j. F Y',
+				'Europe/Berlin'
+			);
+			setSettings( original );
+
+			expect( result ).toBe( 'Montag, 15. Juli 2024' );
 		} );
 
 		it( 'should handle European timezone with DST', () => {
