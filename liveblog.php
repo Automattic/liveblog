@@ -1311,16 +1311,15 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				wp_enqueue_style( self::KEY, plugins_url( 'build/admin.css', __FILE__ ), array(), $version );
 				wp_style_add_data( self::KEY, 'rtl', 'replace' );
 				wp_enqueue_script( 'liveblog-admin', plugins_url( 'build/admin.js', __FILE__ ), $dependencies, $version, false );
+				wp_set_script_translations( 'liveblog-admin', 'liveblog' );
 				wp_localize_script(
 					'liveblog-admin',
 					'liveblog_admin_settings',
 					array(
-						'nonce_key'                    => self::NONCE_KEY,
-						'nonce'                        => wp_create_nonce( self::NONCE_ACTION ),
-						'error_message_template'       => __( 'Error {error-code}: {error-message}', 'liveblog' ),
-						'short_error_message_template' => __( 'Error: {error-message}', 'liveblog' ),
-						'use_rest_api'                 => $use_rest_api,
-						'endpoint_url'                 => $endpoint_url,
+						'nonce_key'    => self::NONCE_KEY,
+						'nonce'        => wp_create_nonce( self::NONCE_ACTION ),
+						'use_rest_api' => $use_rest_api,
+						'endpoint_url' => $endpoint_url,
 					)
 				);
 				// Also set liveblog_settings for admin context (needed by webpack_public_path).
@@ -2141,7 +2140,8 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		}
 
 		/**
-		 * Modify the header and description in the global array.
+		 * Send an error status with a custom reason phrase, and the message as a
+		 * JSON body.
 		 *
 		 * @global array $wp_header_to_desc
 		 * @param int    $status  HTTP status code.
@@ -2158,6 +2158,12 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 			status_header( $status );
 
 			$wp_header_to_desc[ $status ] = $official_message; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring original value.
+
+			// HTTP/2 drops the reason phrase, so send the message in the body too, as the REST API does.
+			if ( ! headers_sent() ) {
+				header( 'Content-Type: application/json; charset=' . get_option( 'blog_charset' ) );
+			}
+			echo wp_json_encode( array( 'message' => $message ) );
 		}
 
 		/**
