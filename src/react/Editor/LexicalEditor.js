@@ -543,8 +543,8 @@ function cleanLexicalHtml( html ) {
 
 /**
  * Plugin to export HTML when content changes.
- * @param {Object}   root0
- * @param {Function} root0.onChange
+ * @param {Object}                 root0
+ * @param {(html: string) => void} root0.onChange
  */
 function HtmlExportPlugin( { onChange } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -569,8 +569,8 @@ function HtmlExportPlugin( { onChange } ) {
 
 /**
  * Plugin to handle image insertion and drag-drop.
- * @param {Object}   root0
- * @param {Function} root0.handleImageUpload
+ * @param {Object}                          root0
+ * @param {(file: File) => Promise<string>} root0.handleImageUpload
  */
 function ImagePlugin( { handleImageUpload } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -748,9 +748,9 @@ function getTriggerMatch( editor ) {
 
 /**
  * Plugin to handle autocomplete suggestions.
- * @param {Object}   root0
- * @param {Array}    root0.suggestions
- * @param {Function} root0.onSearch
+ * @param {Object}                                  root0
+ * @param {Array}                                   root0.suggestions
+ * @param {(trigger: string, text: string) => void} root0.onSearch
  */
 function AutocompletePlugin( { suggestions, onSearch } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -1085,12 +1085,12 @@ AutocompletePlugin.propTypes = {
 
 /**
  * Toolbar button component using Dashicons.
- * @param {Object}   root0
- * @param {Function} root0.onClick
- * @param {string}   root0.icon
- * @param {string}   root0.title
- * @param {boolean}  root0.isActive
- * @param {boolean}  root0.disabled
+ * @param {Object}     root0
+ * @param {() => void} root0.onClick
+ * @param {string}     root0.icon
+ * @param {string}     root0.title
+ * @param {boolean}    root0.isActive
+ * @param {boolean}    root0.disabled
  */
 function ToolbarButton( {
 	onClick,
@@ -1123,11 +1123,11 @@ ToolbarButton.propTypes = {
 
 /**
  * Link input modal component.
- * @param {Object}   root0
- * @param {string}   root0.url
- * @param {Function} root0.onChange
- * @param {Function} root0.onConfirm
- * @param {Function} root0.onCancel
+ * @param {Object}                root0
+ * @param {string}                root0.url
+ * @param {(url: string) => void} root0.onChange
+ * @param {() => void}            root0.onConfirm
+ * @param {() => void}            root0.onCancel
  */
 function LinkInput( { url, onChange, onConfirm, onCancel } ) {
 	return (
@@ -1235,9 +1235,9 @@ function getSelectionState( editor ) {
 
 /**
  * Complete toolbar for text formatting.
- * @param {Object}   root0
- * @param {boolean}  root0.readOnly
- * @param {Function} root0.handleImageUpload
+ * @param {Object}                          root0
+ * @param {boolean}                         root0.readOnly
+ * @param {(file: File) => Promise<string>} root0.handleImageUpload
  */
 function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -1525,13 +1525,13 @@ ToolbarPlugin.propTypes = {
 /**
  * Main Lexical Editor component.
  *
- * @param {Object}   props                   - Component props.
- * @param {string}   props.initialContent    - Initial HTML content to load.
- * @param {Function} props.onChange          - Callback when content changes, receives HTML string.
- * @param {boolean}  props.readOnly          - Whether the editor is read-only.
- * @param {Function} props.handleImageUpload - Function to handle image uploads.
- * @param {Array}    props.suggestions       - Autocomplete suggestions to display.
- * @param {Function} props.onSearch          - Callback when autocomplete trigger detected.
+ * @param {Object}                                  props                   - Component props.
+ * @param {string}                                  props.initialContent    - Initial HTML content to load.
+ * @param {(html: string) => void}                  props.onChange          - Callback when content changes, receives HTML string.
+ * @param {boolean}                                 props.readOnly          - Whether the editor is read-only.
+ * @param {(file: File) => Promise<string>}         props.handleImageUpload - Function to handle image uploads.
+ * @param {Array}                                   props.suggestions       - Autocomplete suggestions to display.
+ * @param {(trigger: string, text: string) => void} props.onSearch          - Callback when autocomplete trigger detected.
  */
 const LexicalEditor = ( {
 	initialContent = '',
