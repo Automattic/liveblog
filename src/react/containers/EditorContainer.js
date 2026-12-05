@@ -2,7 +2,8 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import { bindActionCreators } from 'redux';
 import { connect } from 'react-redux';
-import { __ } from '@wordpress/i18n';
+import { __, _n, isRTL, sprintf } from '@wordpress/i18n';
+import { components } from 'react-select';
 import { AsyncPaginate as Async } from 'react-select-async-paginate';
 import { html } from 'js-beautify';
 import { timeout, map } from 'rxjs/operators';
@@ -20,6 +21,149 @@ import { getImageSize } from '../utils/utils';
 
 // Lazy load LexicalEditor for code splitting
 const LexicalEditor = React.lazy( () => import( '../Editor/LexicalEditor' ) );
+
+/**
+ * Translated versions of react-select's screen reader messages, which are
+ * English only. Mirrors its defaults for a searchable multi-select.
+ */
+const ariaLiveMessages = {
+	guidance: ( { context, tabSelectsValue, isInitialFocus, ...props } ) => {
+		switch ( context ) {
+			case 'menu':
+				return tabSelectsValue
+					? __(
+							'Use Up and Down to choose options, press Enter to select the currently focused option, press Escape to exit the menu, press Tab to select the option and exit the menu.',
+							'liveblog'
+						)
+					: __(
+							'Use Up and Down to choose options, press Enter to select the currently focused option, press Escape to exit the menu.',
+							'liveblog'
+						);
+			case 'input':
+				return isInitialFocus
+					? sprintf(
+							/* translators: %s: name of the field */
+							__(
+								'%s is focused, type to refine list, press Down to open the menu, press Left to focus selected values.',
+								'liveblog'
+							),
+							props[ 'aria-label' ]
+						)
+					: '';
+			case 'value':
+				return __(
+					'Use Left and Right to toggle between focused values, press Backspace to remove the currently focused value.',
+					'liveblog'
+				);
+			default:
+				return '';
+		}
+	},
+	onChange: ( { action, label = '', labels, isDisabled } ) => {
+		switch ( action ) {
+			case 'deselect-option':
+			case 'pop-value':
+			case 'remove-value':
+				/* translators: %s: author name */
+				return sprintf( __( '%s, deselected.', 'liveblog' ), label );
+			case 'clear':
+				return __(
+					'All selected options have been cleared.',
+					'liveblog'
+				);
+			case 'select-option':
+			case 'initial-input-focus':
+				if ( isDisabled ) {
+					return sprintf(
+						/* translators: %s: author name */
+						__(
+							'%s is disabled. Select another option.',
+							'liveblog'
+						),
+						label
+					);
+				}
+				return sprintf(
+					/* translators: %s: one or more author names, separated by commas */
+					__( '%s, selected.', 'liveblog' ),
+					'initial-input-focus' === action
+						? labels.join( ', ' )
+						: label
+				);
+			default:
+				return '';
+		}
+	},
+	onFocus: ( {
+		context,
+		focused,
+		options,
+		label = '',
+		selectValue,
+		isDisabled,
+		isAppleDevice,
+	} ) => {
+		const list = context === 'value' ? selectValue : options;
+		if ( ! list?.length || ( context === 'menu' && ! isAppleDevice ) ) {
+			return '';
+		}
+		const position = list.indexOf( focused ) + 1;
+
+		if ( context === 'value' ) {
+			return sprintf(
+				/* translators: 1: author name, 2: position in the list, 3: number of items in the list */
+				__( '%1$s focused, %2$d of %3$d.', 'liveblog' ),
+				label,
+				position,
+				list.length
+			);
+		}
+
+		return isDisabled
+			? sprintf(
+					/* translators: 1: author name, 2: position in the list, 3: number of items in the list */
+					__( '%1$s, disabled, %2$d of %3$d.', 'liveblog' ),
+					label,
+					position,
+					list.length
+				)
+			: sprintf(
+					/* translators: 1: author name, 2: position in the list, 3: number of items in the list */
+					__( '%1$s, %2$d of %3$d.', 'liveblog' ),
+					label,
+					position,
+					list.length
+				);
+	},
+	onFilter: ( { inputValue, resultsMessage } ) =>
+		inputValue
+			? sprintf(
+					/* translators: 1: number of results, such as "3 results available", 2: search term */
+					__( '%1$s for search term %2$s.', 'liveblog' ),
+					resultsMessage,
+					inputValue
+				)
+			: resultsMessage,
+};
+
+/**
+ * Label each selected author's remove button in the site's language.
+ *
+ * @param {Object} props MultiValueRemove props.
+ */
+const MultiValueRemove = ( props ) => (
+	<components.MultiValueRemove
+		{ ...props }
+		innerProps={ {
+			...props.innerProps,
+			'aria-label': sprintf(
+				/* translators: %s: author name */
+				__( 'Remove %s', 'liveblog' ),
+				props.data.name
+			),
+		} }
+	/>
+);
 
 class EditorContainer extends Component {
 	constructor( props ) {
@@ -380,7 +524,28 @@ class EditorContainer extends Component {
 					getOptionValue={ ( option ) => option.key }
 					getOptionLabel={ ( option ) => option.name }
 					onChange={ this.onSelectAuthorChange.bind( this ) }
-					components={ { Option: AuthorSelectOption } }
+					components={ {
+						Option: AuthorSelectOption,
+						MultiValueRemove,
+					} }
+					isRtl={ isRTL() }
+					placeholder={ __( 'Select authors…', 'liveblog' ) }
+					loadingMessage={ () =>
+						__( 'Loading authors…', 'liveblog' )
+					}
+					ariaLiveMessages={ ariaLiveMessages }
+					screenReaderStatus={ ( { count } ) =>
+						sprintf(
+							/* translators: %d: number of matching authors */
+							_n(
+								'%d result available',
+								'%d results available',
+								count,
+								'liveblog'
+							),
+							count
+						)
+					}
 					loadOptions={ this.getUsers.bind( this ) }
 					defaultOptions={ true }
 					isClearable={ false }
