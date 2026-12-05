@@ -8,7 +8,7 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import ReactCrop from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { getCroppedImage, scaleToNaturalDimensions } from './cropUtils';
@@ -143,7 +143,7 @@ function ImageCropModal( {
 						id="liveblog-crop-modal-title"
 						className="liveblog-crop-modal-title"
 					>
-						{ __( 'Crop Image', 'liveblog' ) }
+						{ __( 'Crop image', 'liveblog' ) }
 					</h2>
 					<button
 						type="button"
@@ -195,7 +195,7 @@ function ImageCropModal( {
 					>
 						{ isProcessing
 							? __( 'Processing…', 'liveblog' )
-							: __( 'Apply', 'liveblog' ) }
+							: _x( 'Apply', 'crop image', 'liveblog' ) }
 					</button>
 				</div>
 			</div>

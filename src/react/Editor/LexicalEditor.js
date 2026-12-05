@@ -1437,14 +1437,14 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 				<ToolbarButton
 					onClick={ formatOrderedList }
 					icon="editor-ol"
-					title={ __( 'Ordered List', 'liveblog' ) }
+					title={ __( 'Ordered list', 'liveblog' ) }
 					isActive={ selectionState.listType === 'number' }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatUnorderedList }
 					icon="editor-ul"
-					title={ __( 'Unordered List', 'liveblog' ) }
+					title={ __( 'Unordered list', 'liveblog' ) }
 					isActive={ selectionState.listType === 'bullet' }
 					disabled={ readOnly }
 				/>
@@ -1461,7 +1461,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 					<ToolbarButton
 						onClick={ openLinkModal }
 						icon="admin-links"
-						title={ __( 'Add Link', 'liveblog' ) }
+						title={ __( 'Add link', 'liveblog' ) }
 						isActive={ selectionState.isLink }
 						disabled={ readOnly }
 					/>
@@ -1477,7 +1477,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 				<ToolbarButton
 					onClick={ removeLink }
 					icon="editor-unlink"
-					title={ __( 'Remove Link', 'liveblog' ) }
+					title={ __( 'Remove link', 'liveblog' ) }
 					disabled={ readOnly || ! selectionState.isLink }
 				/>
 				{ handleImageUpload && (
@@ -1488,7 +1488,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 							title={
 								isUploading
 									? __( 'Uploading…', 'liveblog' )
-									: __( 'Insert Image', 'liveblog' )
+									: __( 'Insert image', 'liveblog' )
 							}
 							disabled={ readOnly || isUploading }
 						/>

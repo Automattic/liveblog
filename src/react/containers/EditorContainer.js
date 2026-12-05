@@ -2,7 +2,7 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import { bindActionCreators } from 'redux';
 import { connect } from 'react-redux';
-import { __, _n, isRTL, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, isRTL, sprintf } from '@wordpress/i18n';
 import { components } from 'react-select';
 import { AsyncPaginate as Async } from 'react-select-async-paginate';
 import { html } from 'js-beautify';
@@ -442,7 +442,7 @@ class EditorContainer extends Component {
 			>
 				{ ! isEditing && (
 					<h1 className="liveblog-editor-title">
-						{ __( 'Add New Entry', 'liveblog' ) }
+						{ __( 'Add new entry', 'liveblog' ) }
 					</h1>
 				) }
 				<div className="liveblog-editor-tabs">
@@ -452,7 +452,7 @@ class EditorContainer extends Component {
 						}` }
 						onClick={ () => this.setState( { mode: 'editor' } ) }
 					>
-						{ __( 'Visual', 'liveblog' ) }
+						{ _x( 'Visual', 'editor mode', 'liveblog' ) }
 					</button>
 					<button
 						className={ `liveblog-editor-tab ${
@@ -460,7 +460,7 @@ class EditorContainer extends Component {
 						}` }
 						onClick={ () => this.setState( { mode: 'raw' } ) }
 					>
-						{ __( 'Text', 'liveblog' ) }
+						{ _x( 'Text', 'editor mode', 'liveblog' ) }
 					</button>
 					<button
 						className={ `liveblog-editor-tab ${
@@ -468,7 +468,7 @@ class EditorContainer extends Component {
 						}` }
 						onClick={ () => this.setState( { mode: 'preview' } ) }
 					>
-						{ __( 'Preview', 'liveblog' ) }
+						{ _x( 'Preview', 'editor mode', 'liveblog' ) }
 					</button>
 				</div>
 				{ mode === 'preview' && (
@@ -562,8 +562,8 @@ class EditorContainer extends Component {
 					onClick={ this.publish.bind( this ) }
 				>
 					{ isEditing
-						? __( 'Publish Update', 'liveblog' )
-						: __( 'Publish New Entry', 'liveblog' ) }
+						? __( 'Update entry', 'liveblog' )
+						: __( 'Publish entry', 'liveblog' ) }
 				</button>
 			</div>
 		);

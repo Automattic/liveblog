@@ -678,7 +678,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 
 			// Bail if there is no end timestamp.
 			if ( empty( $end_timestamp ) ) {
-				self::send_user_error( __( 'A timestamp is missing. Correct URL: <permalink>/liveblog/<from>/</to>/', 'liveblog' ) );
+				self::send_user_error( __( 'A timestamp is missing. The URL should end with /liveblog/FROM/TO/, where FROM and TO are Unix timestamps.', 'liveblog' ) );
 			}
 
 			// Get liveblog entries within the start and end boundaries.
@@ -1674,8 +1674,8 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 			$buttons = array(
 				'enable'  => array(
 					'value'       => 'enable',
-					'text'        => __( 'Enable', 'liveblog' ),
-					'description' => __( 'Enables liveblog on this post. Posting tools are enabled for editors, visitors get the latest updates.', 'liveblog' ),
+					'text'        => _x( 'Enable', 'turn on the liveblog', 'liveblog' ),
+					'description' => __( 'Adds a liveblog to this post. Editors get posting tools, and visitors see new entries as they are published.', 'liveblog' ),
 					'active-text' => sprintf(
 						/* translators: %s: optional link to view the liveblog */
 						__( 'There is an <strong>enabled</strong> liveblog on this post.%s', 'liveblog' ),
@@ -1686,8 +1686,8 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				),
 				'archive' => array(
 					'value'       => 'archive',
-					'text'        => __( 'Archive', 'liveblog' ),
-					'description' => __( 'Archives the liveblog on this post. Visitors still see the liveblog entries, but posting tools are hidden.', 'liveblog' ),
+					'text'        => _x( 'Archive', 'archive the liveblog', 'liveblog' ),
+					'description' => __( 'Archives the liveblog on this post. Visitors still see its entries, but posting tools are hidden.', 'liveblog' ),
 					'active-text' => sprintf(
 						/* translators: %s: optional link to view the liveblog archive */
 						__( 'There is an <strong>archived</strong> liveblog on this post.%s', 'liveblog' ),
@@ -1698,8 +1698,8 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				),
 				'disable' => array(
 					'value'       => 'disable',
-					'text'        => __( 'Disable', 'liveblog' ),
-					'description' => __( 'Removes liveblog from this post. Existing entries are kept as comments.', 'liveblog' ),
+					'text'        => _x( 'Disable', 'turn off the liveblog', 'liveblog' ),
+					'description' => __( 'Removes the liveblog from this post. Its entries are kept, and come back if you enable it again.', 'liveblog' ),
 					'active-text' => '',
 					'primary'     => false,
 					'disabled'    => false,
@@ -1974,7 +1974,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		 */
 		public static function ajax_current_user_can_edit_liveblog() {
 			if ( ! self::current_user_can_edit_liveblog() ) {
-				self::send_forbidden_error( __( "Cheatin', uh?", 'liveblog' ) );
+				self::send_forbidden_error( __( 'Sorry, you are not allowed to edit this liveblog.', 'liveblog' ) );
 			}
 		}
 
@@ -2009,7 +2009,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		 */
 		public static function ajax_current_user_can_edit_liveblog_for_post( $post_id ) {
 			if ( ! self::current_user_can_edit_liveblog_for_post( $post_id ) ) {
-				self::send_forbidden_error( __( "Cheatin', uh?", 'liveblog' ) );
+				self::send_forbidden_error( __( 'Sorry, you are not allowed to edit this liveblog.', 'liveblog' ) );
 			}
 		}
 

@@ -1,6 +1,6 @@
 import React, { Component, Suspense } from 'react';
 import PropTypes from 'prop-types';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { bindActionCreators } from 'redux';
 import { connect } from 'react-redux';
 
@@ -56,7 +56,7 @@ class AppContainer extends Component {
 					<div className="liveblog-updates-count">
 						{ sprintf(
 							/* translators: %d: number of entries in the liveblog */
-							__( 'Updates: %d', 'liveblog' ),
+							_n( '%d entry', '%d entries', total, 'liveblog' ),
 							total
 						) }
 					</div>
