@@ -1,6 +1,6 @@
 /**
  * Convert list of strings and map them to constants.
- * @param {...any} args
+ * @param {...string} args
  */
 const createTypes = ( ...args ) =>
 	args.reduce( ( obj, item ) => ( { ...obj, [ item ]: item } ), {} );

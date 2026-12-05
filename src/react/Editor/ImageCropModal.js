@@ -16,11 +16,11 @@ import { getCroppedImage, scaleToNaturalDimensions } from './cropUtils';
 /**
  * Modal component for cropping images before upload.
  *
- * @param {Object}   props                Component props.
- * @param {File}     props.imageFile      The image file to crop.
- * @param {Function} props.onCropComplete Called with the cropped File when user confirms.
- * @param {Function} props.onCancel       Called when user cancels the crop.
- * @param {number}   props.aspectRatio    Optional fixed aspect ratio for the crop.
+ * @param {Object}               props                Component props.
+ * @param {File}                 props.imageFile      The image file to crop.
+ * @param {(file: File) => void} props.onCropComplete Called with the cropped File when user confirms.
+ * @param {() => void}           props.onCancel       Called when user cancels the crop.
+ * @param {number}               props.aspectRatio    Optional fixed aspect ratio for the crop.
  * @return {import('react').ReactNode} The modal component or null if no image.
  */
 function ImageCropModal( {
