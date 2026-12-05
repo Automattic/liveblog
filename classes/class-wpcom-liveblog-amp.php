@@ -466,7 +466,11 @@ class WPCOM_Liveblog_AMP {
 	 * @return string        Time Ago
 	 */
 	public static function get_entry_time_ago( $entry ) {
-		return human_time_diff( $entry->entry_time, time() ) . ' ago';
+		return sprintf(
+			/* translators: %s: time since the entry was published, such as "5 minutes" */
+			__( '%s ago', 'liveblog' ),
+			human_time_diff( $entry->entry_time, time() )
+		);
 	}
 
 	/**
@@ -476,10 +480,7 @@ class WPCOM_Liveblog_AMP {
 	 * @return string        Date
 	 */
 	public static function get_entry_date( $entry ) {
-		$utc_offset  = get_option( 'gmt_offset' ) . 'hours';
-		$date_format = get_option( 'date_format' );
-
-		return date_i18n( $date_format, strtotime( $utc_offset, $entry->entry_time ) );
+		return wp_date( get_option( 'date_format' ), $entry->entry_time );
 	}
 
 	/**
