@@ -10,7 +10,8 @@
 
 import React, { useEffect, useCallback, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { __, isRTL } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
+import { displayShortcut } from '@wordpress/keycodes';
 
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
@@ -1403,21 +1404,33 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 				<ToolbarButton
 					onClick={ formatBold }
 					icon="editor-bold"
-					title={ __( 'Bold (Ctrl+B)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Bold (%s)', 'liveblog' ),
+						displayShortcut.primary( 'b' )
+					) }
 					isActive={ selectionState.isBold }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatItalic }
 					icon="editor-italic"
-					title={ __( 'Italic (Ctrl+I)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Italic (%s)', 'liveblog' ),
+						displayShortcut.primary( 'i' )
+					) }
 					isActive={ selectionState.isItalic }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatUnderline }
 					icon="editor-underline"
-					title={ __( 'Underline (Ctrl+U)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Underline (%s)', 'liveblog' ),
+						displayShortcut.primary( 'u' )
+					) }
 					isActive={ selectionState.isUnderline }
 					disabled={ readOnly }
 				/>
