@@ -25,6 +25,8 @@ import {
 	getNearestEditorFromDOMNode,
 } from 'lexical';
 
+import { resetLocaleData, setLocaleData } from '@wordpress/i18n';
+
 import LexicalEditor from '../LexicalEditor';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -426,6 +428,39 @@ describe( 'LexicalEditor', () => {
 
 			expect( html() ).toContain( 'width="300"' );
 			expect( html() ).toContain( 'height="150"' );
+		} );
+
+		it( 'grows the image when dragged left in a right-to-left language', async () => {
+			setLocaleData( { 'text direction\u0004ltr': [ 'rtl' ] } );
+			const { editable, html } = await renderEditor( {
+				initialContent:
+					'<p><img src="https://example.com/a.jpg" alt="" width="200" height="100"></p>',
+			} );
+			const img = editable.querySelector( 'img.liveblog-lexical-image' );
+			Object.defineProperty( img, 'offsetWidth', { value: 200 } );
+			Object.defineProperty( img, 'offsetHeight', { value: 100 } );
+
+			await click( img );
+			const handle = editable.querySelector( '.liveblog-resize-handle' );
+			await run( () =>
+				handle.dispatchEvent(
+					new MouseEvent( 'mousedown', {
+						bubbles: true,
+						clientX: 100,
+					} )
+				)
+			);
+			await run( () =>
+				document.dispatchEvent(
+					new MouseEvent( 'mousemove', { clientX: 0 } )
+				)
+			);
+			await run( () =>
+				document.dispatchEvent( new MouseEvent( 'mouseup' ) )
+			);
+			resetLocaleData();
+
+			expect( html() ).toContain( 'width="300"' );
 		} );
 	} );
 
