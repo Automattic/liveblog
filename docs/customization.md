@@ -232,7 +232,9 @@ Templates used by the plugin live in the [`templates/` directory](https://github
 
 You can override these files in an upgrade-safe way: copy the files you want to change into a directory named `liveblog/` within the root of your theme, keeping the same filename.
 
-For example, to override a single entry template, copy [`templates/liveblog-single-entry.php`](https://github.com/Automattic/liveblog/blob/develop/templates/liveblog-single-entry.php) to `yourtheme/liveblog/liveblog-single-entry.php`. The copied file overrides the plugin's default.
+For example, to override how each key event appears in the timeline, copy [`templates/liveblog-key-single-timeline.php`](https://github.com/Automattic/liveblog/blob/develop/templates/liveblog-key-single-timeline.php) to `yourtheme/liveblog/liveblog-key-single-timeline.php`. The copied file overrides the plugin's default.
+
+The entries themselves are rendered by the plugin's JavaScript, so there is no entry template to override.
 
 ### Custom location for Liveblog templates
 
