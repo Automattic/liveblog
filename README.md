@@ -47,20 +47,20 @@ If you'd like to check out the code and contribute, [join us on GitHub](https://
 
 Developer and end-user documentation lives in the [`docs/`](https://github.com/Automattic/liveblog/tree/main/docs) directory:
 
-* [End user guide](https://github.com/Automattic/liveblog/blob/main/docs/end-user-guide.md) — for editors and site administrators.
-* [Customization](https://github.com/Automattic/liveblog/blob/main/docs/customization.md) — entry features, key events, hashtags, commands, emoji, shortcodes, template overrides.
-* [Hooks](https://github.com/Automattic/liveblog/blob/main/docs/hooks.md) — every action and filter.
-* [REST API](https://github.com/Automattic/liveblog/blob/main/docs/rest-api.md) — the `liveblog/v1` routes and legacy polling endpoints.
-* [WP-CLI commands](https://github.com/Automattic/liveblog/blob/main/docs/wp-cli.md)
-* [Extending the admin meta box](https://github.com/Automattic/liveblog/blob/main/docs/admin-meta-box.md)
-* [Hooking into entries](https://github.com/Automattic/liveblog/blob/main/docs/entry-hooks.md)
-* [Auto-archiving](https://github.com/Automattic/liveblog/blob/main/docs/auto-archive.md)
-* [WebSocket support](https://github.com/Automattic/liveblog/blob/main/docs/websockets.md) — not working since 1.7.
+* [End user guide](https://github.com/Automattic/liveblog/blob/develop/docs/end-user-guide.md) — for editors and site administrators.
+* [Customization](https://github.com/Automattic/liveblog/blob/develop/docs/customization.md) — entry features, key events, hashtags, commands, emoji, shortcodes, template overrides.
+* [Hooks](https://github.com/Automattic/liveblog/blob/develop/docs/hooks.md) — every action and filter.
+* [REST API](https://github.com/Automattic/liveblog/blob/develop/docs/rest-api.md) — the `liveblog/v1` routes and legacy polling endpoints.
+* [WP-CLI commands](https://github.com/Automattic/liveblog/blob/develop/docs/wp-cli.md)
+* [Extending the admin meta box](https://github.com/Automattic/liveblog/blob/develop/docs/admin-meta-box.md)
+* [Hooking into entries](https://github.com/Automattic/liveblog/blob/develop/docs/entry-hooks.md)
+* [Auto-archiving](https://github.com/Automattic/liveblog/blob/develop/docs/auto-archive.md)
+* [WebSocket support](https://github.com/Automattic/liveblog/blob/develop/docs/websockets.md) — not working since 1.7.
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/Automattic/liveblog/blob/main/CONTRIBUTING.md) for how to set up the development environment and submit changes.
+See [CONTRIBUTING.md](https://github.com/Automattic/liveblog/blob/develop/CONTRIBUTING.md) for how to set up the development environment and submit changes.
 
 ## Changelog
 
-See the [full changelog on GitHub](https://github.com/Automattic/liveblog/blob/main/CHANGELOG.md).
+See the [full changelog on GitHub](https://github.com/Automattic/liveblog/blob/develop/CHANGELOG.md).
