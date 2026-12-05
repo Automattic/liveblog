@@ -35,12 +35,12 @@ class WPCOM_Liveblog_Entry_Key_Events_Widget extends WP_Widget {
 	public function __construct() {
 		$widget_ops = array(
 			'class_name'  => 'liveblog-key-events-widget',
-			'description' => __( 'A list of key events displayed when the user is viewing a Liveblog post.', 'liveblog' ),
+			'description' => __( 'Shows the key events of the liveblog being viewed.', 'liveblog' ),
 		);
 
 		parent::__construct(
 			'liveblog-key-events-widget',
-			__( 'Liveblog Key Events Widget', 'liveblog' ),
+			__( 'Liveblog key events', 'liveblog' ),
 			$widget_ops
 		);
 	}
@@ -86,7 +86,7 @@ class WPCOM_Liveblog_Entry_Key_Events_Widget extends WP_Widget {
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
 		<p class="description">
-			<?php esc_html_e( 'Note: the number of key events displayed in the widget is defined in the Liveblog configuration inside each post.', 'liveblog' ); ?>
+			<?php esc_html_e( 'The number of key events shown is set in the Liveblog box when editing each post.', 'liveblog' ); ?>
 		</p>
 		<?php
 	}

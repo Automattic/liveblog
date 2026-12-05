@@ -138,7 +138,7 @@ describe( 'LexicalEditor', () => {
 
 		it( 'only shows the image button when uploads are supported', async () => {
 			await renderEditor();
-			expect( button( 'Insert Image' ) ).toBeNull();
+			expect( button( 'Insert image' ) ).toBeNull();
 		} );
 	} );
 
@@ -495,8 +495,8 @@ describe( 'LexicalEditor', () => {
 		} );
 
 		it.each( [
-			[ 'Unordered List', 'ul' ],
-			[ 'Ordered List', 'ol' ],
+			[ 'Unordered list', 'ul' ],
+			[ 'Ordered list', 'ol' ],
 		] )( '%s toggles a list on and off', async ( label, tag ) => {
 			const { editor, html } = await renderEditor();
 			await typeParagraph( editor, 'Item' );
@@ -528,7 +528,7 @@ describe( 'LexicalEditor', () => {
 			await typeParagraph( editor, 'WordPress' );
 			await selectAll( editor );
 
-			await click( button( 'Add Link' ) );
+			await click( button( 'Add link' ) );
 			const input = container.querySelector( 'input[type="url"]' );
 			expect( input.value ).toBe( 'https://' );
 
@@ -547,10 +547,10 @@ describe( 'LexicalEditor', () => {
 			expect( container.querySelector( 'input[type="url"]' ) ).toBeNull();
 
 			await selectAll( editor );
-			expect( button( 'Add Link' ).className ).toContain( 'is-active' );
-			expect( button( 'Remove Link' ).disabled ).toBe( false );
+			expect( button( 'Add link' ).className ).toContain( 'is-active' );
+			expect( button( 'Remove link' ).disabled ).toBe( false );
 
-			await click( button( 'Remove Link' ) );
+			await click( button( 'Remove link' ) );
 			expect( html() ).toBe( '<p>WordPress</p>' );
 		} );
 
@@ -558,7 +558,7 @@ describe( 'LexicalEditor', () => {
 			const { editor } = await renderEditor();
 			await typeParagraph( editor, 'Text' );
 
-			await click( button( 'Add Link' ) );
+			await click( button( 'Add link' ) );
 
 			expect( container.querySelector( 'input[type="url"]' ) ).toBeNull();
 		} );

@@ -13,7 +13,7 @@
 
 			<?php if ( $links->prev ) : ?>
 				<a href="<?php echo esc_url( $links->first ); ?>" class="liveblog-btn liveblog-pagination-btn" data-link-name=""><?php echo esc_html_x( 'First', 'pagination', 'liveblog' ); ?></a>
-				<a href="<?php echo esc_url( $links->prev ); ?>" class="liveblog-btn liveblog-pagination-btn liveblog-pagination-prev" data-link-name=""><?php echo esc_html_x( 'Prev', 'pagination', 'liveblog' ); ?></a>
+				<a href="<?php echo esc_url( $links->prev ); ?>" class="liveblog-btn liveblog-pagination-btn liveblog-pagination-prev" data-link-name=""><?php echo esc_html_x( 'Previous', 'pagination', 'liveblog' ); ?></a>
 			<?php endif; ?>
 			</div>
 

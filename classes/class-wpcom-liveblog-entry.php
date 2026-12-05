@@ -632,7 +632,7 @@ class WPCOM_Liveblog_Entry {
 		}
 		$comment = get_comment( $new_comment_id );
 		if ( ! $comment ) {
-			return new WP_Error( 'get-comment', __( 'Error retrieving comment', 'liveblog' ) );
+			return new WP_Error( 'get-comment', __( 'Error retrieving entry', 'liveblog' ) );
 		}
 		return $comment;
 	}
@@ -663,7 +663,7 @@ class WPCOM_Liveblog_Entry {
 	private static function user_object_from_comment_id( $comment_id ) {
 		$original_comment = get_comment( $comment_id );
 		if ( ! $original_comment ) {
-			return new WP_Error( 'get-comment', __( 'Error retrieving comment', 'liveblog' ) );
+			return new WP_Error( 'get-comment', __( 'Error retrieving entry', 'liveblog' ) );
 		}
 		$user_object = get_userdata( $original_comment->user_id );
 		if ( ! $user_object ) {

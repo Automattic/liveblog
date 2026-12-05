@@ -71,7 +71,7 @@ class EntryContainer extends Component {
 						className="liveblog-btn liveblog-btn-small"
 						onClick={ this.close }
 					>
-						{ __( 'Close Editor', 'liveblog' ) }
+						{ __( 'Close editor', 'liveblog' ) }
 					</button>
 				) : (
 					<button

@@ -43,7 +43,7 @@ const PaginationContainer = () => {
 						dispatch( getEntriesPaginated( page - 1, 'last' ) )
 					}
 				>
-					{ _x( 'Prev', 'pagination', 'liveblog' ) }
+					{ _x( 'Previous', 'pagination', 'liveblog' ) }
 				</button>
 			</div>
 			<span className="liveblog-pagination-pages">
