@@ -1663,6 +1663,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				'key_button',
 				'templates',
 				'formats',
+				'option_labels',
 				'title',
 				'template',
 				'wrap',
