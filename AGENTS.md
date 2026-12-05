@@ -41,7 +41,7 @@ liveblog/
 * `WPCOM_Liveblog_Entry_Extend_Feature_*` — feature classes for `#hashtags`, `/commands`, `@authors`, `:emoji:`.
 * `WPCOM_Liveblog_Entry_Key_Events` — key-event widget and shortcode logic.
 * `WPCOM_Liveblog_Cron` — auto-archive scheduling.
-* `WPCOM_Liveblog_Socketio*` — optional WebSocket integration via Redis and the external [liveblog-sockets-app](https://github.com/Automattic/liveblog-sockets-app).
+* `WPCOM_Liveblog_Socketio*` — optional WebSocket integration via Redis and the external [liveblog-sockets-app](https://github.com/Automattic/liveblog-sockets-app). Its browser scripts were removed in 1.7, so it doesn't work; see `docs/websockets.md`.
 * `WPCOM_Liveblog_Lazyloader` — lazy-loading entries on the front end.
 * `WPCOM_Liveblog_AMP*` — AMP integration.
 * `WPCOM_Liveblog_WP_CLI` — `wp liveblog` commands (currently `fix-archive`).
@@ -50,7 +50,7 @@ liveblog/
 
 * **Runtime PHP**: `composer/installers`. WebSocket users also pull in `predis/predis` and `rase/socket.io-emitter`.
 * **Dev**: `automattic/vipwpcs`, `phpunit/phpunit`, `yoast/wp-test-utils`, `php-parallel-lint`, `phpcompatibility/phpcompatibility-wp`.
-* **Front end**: React 18, Lexical 0.52.x (keep every `@lexical/*` package and `lexical` on the same version), Redux + Redux-Observable, `@wordpress/scripts` for builds.
+* **Front end**: React 18, Lexical 0.53.x (keep every `@lexical/*` package and `lexical` on the same version), Redux + Redux-Observable, `@wordpress/scripts` for builds.
 
 ## Commands
 
@@ -85,7 +85,7 @@ See `CONTRIBUTING.md` for setup, checks and the contribution workflow. Key point
 * **Comment-based storage.** Liveblog entries are stored as WordPress comments, not custom post types or custom tables. This is deliberate: cache invalidation on a comment-backed store scales much better than a post-backed one. Do not switch.
 * **Each entry change is a new entry.** Updates and deletions insert a new entry that "replaces" the old one. This lets us cache the timestamp-bounded polling endpoints indefinitely without per-edit invalidation.
 * **Timestamp-bounded polling URLs.** Endpoints take the form `/liveblog/<start>/<end>/`, returning entries in that window. Closed ranges are cacheable forever.
-* **AJAX polling by default, WebSockets optional.** The plugin polls for updates by default. WebSocket support via Redis and Socket.IO is opt-in (`LIVEBLOG_USE_SOCKETIO`) and only used for public posts.
+* **AJAX polling by default, WebSockets optional.** The plugin polls for updates by default. WebSocket support via Redis and Socket.IO is opt-in (`LIVEBLOG_USE_SOCKETIO`) and only used for public posts, but it hasn't worked since 1.7 because its browser scripts were removed.
 * **Tag-triggered releases.** Merge the release PR, push the signed tag; the GitHub Release and wp.org deploy follow automatically. `release.yml` builds `liveblog.zip` and publishes the release from the matching `CHANGELOG.md` section; `deploy.yml` pushes the same tag to WordPress.org SVN. Do not create the GitHub Release by hand (it makes `release.yml` fail), and do not modify SVN assets manually. Hyphenated tags (`1.14.0-rc.1`) become GitHub pre-releases and skip wp.org.
 
 ## Common pitfalls

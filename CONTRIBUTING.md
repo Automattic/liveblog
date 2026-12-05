@@ -12,7 +12,7 @@ First check the issue hasn't [already been reported](https://github.com/Automatt
 
 ## Reporting security vulnerabilities
 
-Please **do not** open a public issue for security vulnerabilities. See the security policy for the disclosure process.
+Please **do not** open a public issue for security vulnerabilities. See the [security policy](.github/SECURITY.md) for the disclosure process.
 
 ## Development environment
 
@@ -33,7 +33,7 @@ cd liveblog
 composer install
 npm ci
 npm run build       # build front-end assets
-npx wp-env start    # start local WordPress on http://localhost:8888
+npx --no wp-env start  # start local WordPress on http://localhost:8888
 ```
 
 WordPress admin: [http://localhost:8888/wp-admin](http://localhost:8888/wp-admin) (`admin` / `password`).
@@ -50,7 +50,10 @@ composer test:integration-ms  # multisite integration tests
 npm run build                 # build front-end assets
 npm run lint:js               # ESLint
 npm run lint:css              # Stylelint
+npm test                      # JavaScript unit tests (Vitest)
 ```
+
+Keep `--no` on `npx wp-env`: it makes `npx` use the `@wordpress/env` installed by `npm ci`. Without it, and without that package installed, `npx` fetches the unrelated `wp-env` package from npm.
 
 ## Submitting changes
 
@@ -78,7 +81,7 @@ Reviews can take a little time — we're [busy people](https://automattic.com/wo
 ### Major design decisions
 
 * **Each entry is a comment.** Adding a lot of posts quickly leads to too much cache invalidation. Comments don't have a per-comment cache entry, so a comment-backed liveblog scales much better.
-* **The front end polls for new comments.** Long-polling or server push would be faster but require infrastructure most users don't have. WebSocket support is available as an opt-in via Redis and Socket.IO — see [`docs/websockets.md`](docs/websockets.md).
+* **The front end polls for new comments.** Long-polling or server push would be faster but require infrastructure most users don't have. WebSocket support via Redis and Socket.IO was an opt-in, but hasn't worked since 1.7 — see [`docs/websockets.md`](docs/websockets.md).
 * **Polling URLs use timestamp ranges.** Endpoints take the form `/liveblog/<start-timestamp>/<end-timestamp>/` and return entries in that window. Bounded ranges can be cached indefinitely so we don't have to invalidate on each entry.
 * **Each entry change is a new entry.** Because cached results can't be invalidated, we don't allow changing an entry in place. Updates insert a new entry and mark it as a replacement of the older one.
 
