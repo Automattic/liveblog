@@ -943,22 +943,15 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				self::send_server_error( $entry->get_error_message() );
 			}
 
+			// do_crud_entry() has already built the response, with the entry
+			// converted for JSON.
 			if ( WPCOM_Liveblog_Socketio_Loader::is_enabled() ) {
 				WPCOM_Liveblog_Socketio::emit(
 					'liveblog entry',
-					$entry->for_json()
+					$entry['entries'][0]
 				);
 			} else {
-				// Do not send latest_timestamp. If we send it the client won't get
-				// older entries. Since we send only the new one, we don't know if there
-				// weren't any entries in between.
-				self::json_return(
-					array(
-						'entries'          => array( $entry->for_json() ),
-						'latest_timestamp' => null,
-					),
-					array( 'cache' => false )
-				);
+				self::json_return( $entry, array( 'cache' => false ) );
 			}
 		}
 
