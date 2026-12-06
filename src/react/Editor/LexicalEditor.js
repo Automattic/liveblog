@@ -10,7 +10,8 @@
 
 import React, { useEffect, useCallback, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { __ } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
+import { displayShortcut } from '@wordpress/keycodes';
 
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
@@ -143,7 +144,9 @@ function ResizableImage( { src, alt, width, height, nodeKey } ) {
 		}
 
 		const handleMouseMove = ( event ) => {
-			const deltaX = event.clientX - startPos.current.x;
+			// The handle sits on the bottom left in right-to-left languages.
+			const deltaX =
+				( event.clientX - startPos.current.x ) * ( isRTL() ? -1 : 1 );
 			const newWidth = Math.max( 50, startSize.current.width + deltaX );
 			const newHeight = Math.round( newWidth / aspectRatio.current );
 
@@ -540,8 +543,8 @@ function cleanLexicalHtml( html ) {
 
 /**
  * Plugin to export HTML when content changes.
- * @param {Object}   root0
- * @param {Function} root0.onChange
+ * @param {Object}                 root0
+ * @param {(html: string) => void} root0.onChange
  */
 function HtmlExportPlugin( { onChange } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -566,8 +569,8 @@ function HtmlExportPlugin( { onChange } ) {
 
 /**
  * Plugin to handle image insertion and drag-drop.
- * @param {Object}   root0
- * @param {Function} root0.handleImageUpload
+ * @param {Object}                          root0
+ * @param {(file: File) => Promise<string>} root0.handleImageUpload
  */
 function ImagePlugin( { handleImageUpload } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -745,9 +748,9 @@ function getTriggerMatch( editor ) {
 
 /**
  * Plugin to handle autocomplete suggestions.
- * @param {Object}   root0
- * @param {Array}    root0.suggestions
- * @param {Function} root0.onSearch
+ * @param {Object}                                  root0
+ * @param {Array}                                   root0.suggestions
+ * @param {(trigger: string, text: string) => void} root0.onSearch
  */
 function AutocompletePlugin( { suggestions, onSearch } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -988,11 +991,17 @@ function AutocompletePlugin( { suggestions, onSearch } ) {
 			const range = selection.getRangeAt( 0 );
 			const rect = range.getBoundingClientRect();
 
-			// Position below the cursor
-			setMenuPosition( {
-				top: rect.bottom + 4,
-				left: rect.left,
-			} );
+			// Position below the cursor, opening towards the end of the line.
+			setMenuPosition(
+				isRTL()
+					? {
+							top: rect.bottom + 4,
+							right:
+								rootElement.ownerDocument.documentElement
+									.clientWidth - rect.right,
+						}
+					: { top: rect.bottom + 4, left: rect.left }
+			);
 		}
 	}, [ editor, triggerMatch, suggestions ] );
 
@@ -1007,8 +1016,7 @@ function AutocompletePlugin( { suggestions, onSearch } ) {
 			className="liveblog-autocomplete-menu"
 			style={ {
 				position: 'fixed',
-				top: menuPosition.top,
-				left: menuPosition.left,
+				...menuPosition,
 				zIndex: 1000,
 			} }
 		>
@@ -1077,12 +1085,12 @@ AutocompletePlugin.propTypes = {
 
 /**
  * Toolbar button component using Dashicons.
- * @param {Object}   root0
- * @param {Function} root0.onClick
- * @param {string}   root0.icon
- * @param {string}   root0.title
- * @param {boolean}  root0.isActive
- * @param {boolean}  root0.disabled
+ * @param {Object}     root0
+ * @param {() => void} root0.onClick
+ * @param {string}     root0.icon
+ * @param {string}     root0.title
+ * @param {boolean}    root0.isActive
+ * @param {boolean}    root0.disabled
  */
 function ToolbarButton( {
 	onClick,
@@ -1115,11 +1123,11 @@ ToolbarButton.propTypes = {
 
 /**
  * Link input modal component.
- * @param {Object}   root0
- * @param {string}   root0.url
- * @param {Function} root0.onChange
- * @param {Function} root0.onConfirm
- * @param {Function} root0.onCancel
+ * @param {Object}                root0
+ * @param {string}                root0.url
+ * @param {(url: string) => void} root0.onChange
+ * @param {() => void}            root0.onConfirm
+ * @param {() => void}            root0.onCancel
  */
 function LinkInput( { url, onChange, onConfirm, onCancel } ) {
 	return (
@@ -1227,9 +1235,9 @@ function getSelectionState( editor ) {
 
 /**
  * Complete toolbar for text formatting.
- * @param {Object}   root0
- * @param {boolean}  root0.readOnly
- * @param {Function} root0.handleImageUpload
+ * @param {Object}                          root0
+ * @param {boolean}                         root0.readOnly
+ * @param {(file: File) => Promise<string>} root0.handleImageUpload
  */
 function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -1396,35 +1404,47 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 				<ToolbarButton
 					onClick={ formatBold }
 					icon="editor-bold"
-					title={ __( 'Bold (Ctrl+B)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Bold (%s)', 'liveblog' ),
+						displayShortcut.primary( 'b' )
+					) }
 					isActive={ selectionState.isBold }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatItalic }
 					icon="editor-italic"
-					title={ __( 'Italic (Ctrl+I)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Italic (%s)', 'liveblog' ),
+						displayShortcut.primary( 'i' )
+					) }
 					isActive={ selectionState.isItalic }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatUnderline }
 					icon="editor-underline"
-					title={ __( 'Underline (Ctrl+U)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Underline (%s)', 'liveblog' ),
+						displayShortcut.primary( 'u' )
+					) }
 					isActive={ selectionState.isUnderline }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatOrderedList }
 					icon="editor-ol"
-					title={ __( 'Ordered List', 'liveblog' ) }
+					title={ __( 'Ordered list', 'liveblog' ) }
 					isActive={ selectionState.listType === 'number' }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatUnorderedList }
 					icon="editor-ul"
-					title={ __( 'Unordered List', 'liveblog' ) }
+					title={ __( 'Unordered list', 'liveblog' ) }
 					isActive={ selectionState.listType === 'bullet' }
 					disabled={ readOnly }
 				/>
@@ -1441,7 +1461,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 					<ToolbarButton
 						onClick={ openLinkModal }
 						icon="admin-links"
-						title={ __( 'Add Link', 'liveblog' ) }
+						title={ __( 'Add link', 'liveblog' ) }
 						isActive={ selectionState.isLink }
 						disabled={ readOnly }
 					/>
@@ -1457,7 +1477,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 				<ToolbarButton
 					onClick={ removeLink }
 					icon="editor-unlink"
-					title={ __( 'Remove Link', 'liveblog' ) }
+					title={ __( 'Remove link', 'liveblog' ) }
 					disabled={ readOnly || ! selectionState.isLink }
 				/>
 				{ handleImageUpload && (
@@ -1468,7 +1488,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 							title={
 								isUploading
 									? __( 'Uploading…', 'liveblog' )
-									: __( 'Insert Image', 'liveblog' )
+									: __( 'Insert image', 'liveblog' )
 							}
 							disabled={ readOnly || isUploading }
 						/>
@@ -1505,13 +1525,13 @@ ToolbarPlugin.propTypes = {
 /**
  * Main Lexical Editor component.
  *
- * @param {Object}   props                   - Component props.
- * @param {string}   props.initialContent    - Initial HTML content to load.
- * @param {Function} props.onChange          - Callback when content changes, receives HTML string.
- * @param {boolean}  props.readOnly          - Whether the editor is read-only.
- * @param {Function} props.handleImageUpload - Function to handle image uploads.
- * @param {Array}    props.suggestions       - Autocomplete suggestions to display.
- * @param {Function} props.onSearch          - Callback when autocomplete trigger detected.
+ * @param {Object}                                  props                   - Component props.
+ * @param {string}                                  props.initialContent    - Initial HTML content to load.
+ * @param {(html: string) => void}                  props.onChange          - Callback when content changes, receives HTML string.
+ * @param {boolean}                                 props.readOnly          - Whether the editor is read-only.
+ * @param {(file: File) => Promise<string>}         props.handleImageUpload - Function to handle image uploads.
+ * @param {Array}                                   props.suggestions       - Autocomplete suggestions to display.
+ * @param {(trigger: string, text: string) => void} props.onSearch          - Callback when autocomplete trigger detected.
  */
 const LexicalEditor = ( {
 	initialContent = '',

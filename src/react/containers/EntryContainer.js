@@ -5,7 +5,7 @@ import { connect } from 'react-redux';
 import { __ } from '@wordpress/i18n';
 import * as apiActions from '../actions/apiActions';
 import * as userActions from '../actions/userActions';
-import { triggerOembedLoad, timeAgo, formattedTime } from '../utils/utils';
+import { triggerOembedLoad, timeAgo, formattedDateTime } from '../utils/utils';
 import Editor from '../components/Editor';
 import DeleteConfirmation from '../components/DeleteConfirmation';
 
@@ -71,7 +71,7 @@ class EntryContainer extends Component {
 						className="liveblog-btn liveblog-btn-small"
 						onClick={ this.close }
 					>
-						{ __( 'Close Editor', 'liveblog' ) }
+						{ __( 'Close editor', 'liveblog' ) }
 					</button>
 				) : (
 					<button
@@ -113,12 +113,7 @@ class EntryContainer extends Component {
 							{ timeAgo( entry.entry_time, config.locale ) }
 						</span>
 						<span>
-							{ formattedTime(
-								entry.entry_time,
-								config.utc_offset,
-								config.date_format,
-								config.timezone_string
-							) }
+							{ formattedDateTime( entry.entry_time, config ) }
 						</span>
 					</a>
 				</aside>

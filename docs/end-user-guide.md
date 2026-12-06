@@ -10,11 +10,11 @@ If you can't find the box, be sure that it is toggled on under "Screen Options" 
 
 ## Posting to the Liveblog
 
-To post to the liveblog, navigate to the live post and start typing in the "Add New Entry" box. Click "Publish New Entry," and your readers will see the entry appear at the top of the liveblog. That's all there is to it.
+To post to the liveblog, navigate to the live post and start typing in the "Add new entry" box. Click "Publish entry", and your readers will see the entry appear at the top of the liveblog. That's all there is to it.
 
 ## Adding a Photo
 
-To add a photo to your entry, drag and drop it into the posting box from your desktop, or use the "Insert Image" button in the toolbar. The image uploads to the Media Library and appears in the entry. With "Insert Image" you can crop it first.
+To add a photo to your entry, drag and drop it into the posting box from your desktop, or use the "Insert image" button in the toolbar. The image uploads to the Media Library and appears in the entry. With "Insert image" you can crop it first.
 
 You can also add photos from the internet by pasting in the direct URL to the image.
 
@@ -34,7 +34,7 @@ Links pasted directly into the posting box are automatically hyperlinked.
 
 ## Editing Previous Posts
 
-While a liveblog is enabled, you can edit previous entries by clicking the "Edit" button next to the entry, then "Publish Update" to save the change. The "Delete" button removes an entry after you confirm.
+While a liveblog is enabled, you can edit previous entries by clicking the "Edit" button next to the entry, then "Update entry" to save the change. The "Delete" button removes an entry after you confirm.
 
 ## Archiving a Liveblog
 

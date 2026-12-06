@@ -12,9 +12,9 @@ The command system has one built-in command:
 
 * `/key` marks an entry as a key event. It adds the meta key `liveblog_key_entry` to the entry. A key event can be styled using the `.type-key` class.
 
-To display a key event box you can add the `[liveblog_key_events]` shortcode in your theme (e.g. in the sidebar), or use the Liveblog Key Events widget. Entries used with `/key` are inserted into both this box and the main feed. The key events box also acts as an anchor system for jumping to parts of the main feed. The shortcode is not required for `/key` to work.
+To display a key event box you can add the `[liveblog_key_events]` shortcode in your theme (e.g. in the sidebar), or use the Liveblog key events widget. Entries used with `/key` are inserted into both this box and the main feed. The key events box also acts as an anchor system for jumping to parts of the main feed. The shortcode is not required for `/key` to work.
 
-Example: an author writes the following in the New Entry box:
+Example: an author writes the following in the "Add new entry" box:
 
 ```
 New iPad announced, launching next week — more info to come. /key
@@ -47,9 +47,9 @@ add_action( 'liveblog_command_highlight_after', function ( $content, $entry_id, 
 }, 10, 3 );
 ```
 
-### Customizing the Key Events shortcode
+### Customizing the key events shortcode
 
-You can change the shortcode title from the default "Key Events":
+You can change the shortcode title from the default "Key events":
 
 ```
 [liveblog_key_events title="My New Title"]
@@ -209,7 +209,7 @@ Templates used by the plugin live in the [`templates/` directory](../templates).
 
 You can override these files in an upgrade-safe way: copy the files you want to change into a directory named `liveblog/` within the root of your theme, keeping the same filename.
 
-For example, to override a single entry template, copy [`templates/liveblog-single-entry.php`](../templates/liveblog-single-entry.php) to `yourtheme/liveblog/liveblog-single-entry.php`. The copied file overrides the plugin's default.
+For example, to override how each key event appears in the timeline, copy [`templates/liveblog-key-single-timeline.php`](../templates/liveblog-key-single-timeline.php) to `yourtheme/liveblog/liveblog-key-single-timeline.php`. The copied file overrides the plugin's default. The entries themselves are rendered by the plugin's JavaScript, so there is no entry template to override.
 
 Liveblog looks for a template in the child theme's `liveblog/` directory first, then the parent theme's, then the custom location below, and falls back to its own copy. A template only receives the variables Liveblog passes to it.
 

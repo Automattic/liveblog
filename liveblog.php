@@ -355,12 +355,6 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				require __DIR__ . '/classes/class-wpcom-liveblog-rest-api.php';
 			}
 
-			// Manually include ms.php theme-side in multisite environments because
-			// we need its filesize and available space functions.
-			if ( ! is_admin() && is_multisite() ) {
-				require_once ABSPATH . 'wp-admin/includes/ms.php';
-			}
-
 			if ( defined( 'WP_CLI' ) && WP_CLI ) {
 				require __DIR__ . '/classes/class-wpcom-liveblog-wp-cli.php';
 			}
@@ -684,7 +678,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 
 			// Bail if there is no end timestamp.
 			if ( empty( $end_timestamp ) ) {
-				self::send_user_error( __( 'A timestamp is missing. Correct URL: <permalink>/liveblog/<from>/</to>/', 'liveblog' ) );
+				self::send_user_error( __( 'A timestamp is missing. The URL should end with /liveblog/FROM/TO/, where FROM and TO are Unix timestamps.', 'liveblog' ) );
 			}
 
 			// Get liveblog entries within the start and end boundaries.
@@ -1338,17 +1332,17 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				$version      = isset( $asset_file['version'] ) ? $asset_file['version'] : self::VERSION;
 
 				wp_enqueue_style( self::KEY, plugins_url( 'build/admin.css', __FILE__ ), array(), $version );
+				wp_style_add_data( self::KEY, 'rtl', 'replace' );
 				wp_enqueue_script( 'liveblog-admin', plugins_url( 'build/admin.js', __FILE__ ), $dependencies, $version, false );
+				wp_set_script_translations( 'liveblog-admin', 'liveblog' );
 				wp_localize_script(
 					'liveblog-admin',
 					'liveblog_admin_settings',
 					array(
-						'nonce_key'                    => self::NONCE_KEY,
-						'nonce'                        => wp_create_nonce( self::NONCE_ACTION ),
-						'error_message_template'       => __( 'Error {error-code}: {error-message}', 'liveblog' ),
-						'short_error_message_template' => __( 'Error: {error-message}', 'liveblog' ),
-						'use_rest_api'                 => $use_rest_api,
-						'endpoint_url'                 => $endpoint_url,
+						'nonce_key'    => self::NONCE_KEY,
+						'nonce'        => wp_create_nonce( self::NONCE_ACTION ),
+						'use_rest_api' => $use_rest_api,
+						'endpoint_url' => $endpoint_url,
 					)
 				);
 				// Also set liveblog_settings for admin context (needed by webpack_public_path).
@@ -1392,15 +1386,12 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 			 */
 			if ( apply_filters( 'liveblog_load_default_styles', true ) ) {
 				wp_enqueue_style( self::KEY, plugins_url( 'build/app.css', __FILE__ ), array(), $version );
+				wp_style_add_data( self::KEY, 'rtl', 'replace' );
 			}
 
 			// Load client scripts.
 			wp_enqueue_script( self::KEY, plugins_url( 'build/app.js', __FILE__ ), $dependencies, $version, true );
-			wp_set_script_translations( self::KEY, 'liveblog' );
-
-			if ( self::is_liveblog_editable() ) {
-				self::add_default_plupload_settings();
-			}
+			self::set_script_translations();
 
 			self::$latest_timestamp = self::$entry_query->get_latest_timestamp();
 
@@ -1410,59 +1401,50 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				apply_filters(
 					'liveblog_settings',
 					array(
-						'permalink'                    => get_permalink(),
-						'plugin_dir'                   => plugin_dir_url( __FILE__ ),
-						'post_id'                      => get_the_ID(),
-						'state'                        => self::get_liveblog_state(),
-						'is_liveblog_editable'         => self::is_liveblog_editable(),
-						'current_user'                 => self::get_current_user(),
-						'socketio_enabled'             => WPCOM_Liveblog_Socketio_Loader::is_enabled(),
+						'permalink'                 => get_permalink(),
+						'plugin_dir'                => plugin_dir_url( __FILE__ ),
+						'post_id'                   => get_the_ID(),
+						'state'                     => self::get_liveblog_state(),
+						'is_liveblog_editable'      => self::is_liveblog_editable(),
+						'current_user'              => self::get_current_user(),
+						'socketio_enabled'          => WPCOM_Liveblog_Socketio_Loader::is_enabled(),
 
-						'key'                          => self::KEY,
-						'nonce_key'                    => self::NONCE_KEY,
-						'nonce'                        => wp_create_nonce( self::NONCE_ACTION ),
+						'key'                       => self::KEY,
+						'nonce_key'                 => self::NONCE_KEY,
+						'nonce'                     => wp_create_nonce( self::NONCE_ACTION ),
 
-						'image_nonce'                  => wp_create_nonce( 'media-form' ),
-						'default_image_size'           => apply_filters( 'liveblog_default_image_size', self::DEFAULT_IMAGE_SIZE ),
+						'image_nonce'               => wp_create_nonce( 'media-form' ),
+						'default_image_size'        => apply_filters( 'liveblog_default_image_size', self::DEFAULT_IMAGE_SIZE ),
 
-						'latest_entry_timestamp'       => self::$latest_timestamp,
-						'latest_entry_id'              => self::$entry_query->get_latest_id(),
-						'timestamp'                    => time(),
-						'utc_offset'                   => get_option( 'gmt_offset' ) * 60, // In minutes.
-						'timezone_string'              => wp_timezone_string(),
-						'locale'                       => get_locale(),
-						'date_format'                  => get_option( 'date_format' ),
-						'time_format'                  => get_option( 'time_format' ),
-						'entries_per_page'             => WPCOM_Liveblog_Lazyloader::get_number_of_entries(),
+						'latest_entry_timestamp'    => self::$latest_timestamp,
+						'latest_entry_id'           => self::$entry_query->get_latest_id(),
+						'timestamp'                 => time(),
+						'utc_offset'                => get_option( 'gmt_offset' ) * 60, // In minutes.
+						'timezone_string'           => wp_timezone_string(),
+						'locale'                    => determine_locale(),
+						'date_format'               => get_option( 'date_format' ),
+						'time_format'               => get_option( 'time_format' ),
+						'entries_per_page'          => WPCOM_Liveblog_Lazyloader::get_number_of_entries(),
 
-						'refresh_interval'             => self::get_refresh_interval(),
-						'focus_refresh_interval'       => self::FOCUS_REFRESH_INTERVAL,
-						'max_consecutive_retries'      => self::MAX_CONSECUTIVE_RETRIES,
-						'delay_threshold'              => self::DELAY_THRESHOLD,
-						'delay_multiplier'             => self::DELAY_MULTIPLIER,
-						'fade_out_duration'            => self::FADE_OUT_DURATION,
+						'refresh_interval'          => self::get_refresh_interval(),
+						'focus_refresh_interval'    => self::FOCUS_REFRESH_INTERVAL,
+						'max_consecutive_retries'   => self::MAX_CONSECUTIVE_RETRIES,
+						'delay_threshold'           => self::DELAY_THRESHOLD,
+						'delay_multiplier'          => self::DELAY_MULTIPLIER,
+						'fade_out_duration'         => self::FADE_OUT_DURATION,
 
-						'use_rest_api'                 => intval( self::use_rest_api() ),
-						'endpoint_url'                 => self::get_entries_endpoint_url(),
-						'cross_domain'                 => false,
+						'use_rest_api'              => intval( self::use_rest_api() ),
+						'endpoint_url'              => self::get_entries_endpoint_url(),
+						'cross_domain'              => false,
 
-						'features'                     => WPCOM_Liveblog_Entry_Extend::get_enabled_features(),
-						'autocomplete'                 => WPCOM_Liveblog_Entry_Extend::get_autocomplete( get_the_ID() ),
-						'command_class'                => apply_filters( 'liveblog_command_class', WPCOM_Liveblog_Entry_Extend_Feature_Commands::$class_prefix ),
-
-						// Internationalization strings.
-						'delete_confirmation'          => __( 'Do you really want to delete this entry? There is no way back.', 'liveblog' ),
-						'delete_key_confirm'           => __( 'Do you want to delete this key entry?', 'liveblog' ),
-						'error_message_template'       => __( 'Error {error-code}: {error-message}', 'liveblog' ),
-						'short_error_message_template' => __( 'Error: {error-message}', 'liveblog' ),
-						'new_update'                   => __( 'Liveblog: {number} new update', 'liveblog' ),
-						'new_updates'                  => __( 'Liveblog: {number} new updates', 'liveblog' ),
-						'create_link_prompt'           => __( 'Provide URL for link:', 'liveblog' ),
+						'features'                  => WPCOM_Liveblog_Entry_Extend::get_enabled_features(),
+						'autocomplete'              => WPCOM_Liveblog_Entry_Extend::get_autocomplete( get_the_ID() ),
+						'command_class'             => apply_filters( 'liveblog_command_class', WPCOM_Liveblog_Entry_Extend_Feature_Commands::$class_prefix ),
 
 						// CSS class names.
-						'class_term_prefix'            => __( 'term-', 'liveblog' ),
-						'class_alert'                  => __( 'type-alert', 'liveblog' ),
-						'class_key'                    => __( 'type-key', 'liveblog' ),
+						'class_term_prefix'         => 'term-',
+						'class_alert'               => 'type-alert',
+						'class_key'                 => 'type-key',
 
 						/**
 						 * Filters the Author list debounce time, defaults to 500ms.
@@ -1471,69 +1453,47 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 						 *
 						 * @param int $time Author list debounce time.
 						 */
-						'author_list_debounce_time'    => apply_filters( 'liveblog_author_list_debounce_time', self::AUTHOR_LIST_DEBOUNCE_TIME ),
+						'author_list_debounce_time' => apply_filters( 'liveblog_author_list_debounce_time', self::AUTHOR_LIST_DEBOUNCE_TIME ),
 					)
-				)
-			);
-			wp_localize_script(
-				'liveblog-publisher',
-				'liveblog_publisher_settings',
-				array(
-					'loading_preview'         => __( 'Loading preview…', 'liveblog' ),
-					'new_entry_tab_label'     => __( 'New Entry', 'liveblog' ),
-					'new_entry_submit_label'  => __( 'Publish Update', 'liveblog' ),
-					'edit_entry_tab_label'    => __( 'Edit Entry', 'liveblog' ),
-					'edit_entry_submit_label' => __( 'Update', 'liveblog' ),
 				)
 			);
 		}
 
 		/**
-		 * Sets up some default Plupload settings so we can upload meda theme-side
+		 * Loads the front-end app's JavaScript translations.
 		 *
-		 * @global type $wp_scripts
+		 * WordPress only loads the translations for a script's own file, but
+		 * the app loads its editor from separate chunk files on demand, and
+		 * translate.wordpress.org ships a translation file for each of them.
+		 * Pass the chunks' translations to the app's script too.
+		 *
+		 * @return void
 		 */
-		private static function add_default_plupload_settings() {
-			global $wp_scripts;
+		public static function set_script_translations() {
+			wp_set_script_translations( self::KEY, 'liveblog' );
 
-			$defaults = array(
-				'runtimes'            => 'html5,silverlight,flash,html4',
-				'file_data_name'      => 'async-upload',
-				'multiple_queues'     => true,
-				'max_file_size'       => wp_max_upload_size() . 'b',
-				'url'                 => admin_url( 'admin-ajax.php', 'relative' ),
-				'flash_swf_url'       => includes_url( 'js/plupload/plupload.flash.swf' ),
-				'silverlight_xap_url' => includes_url( 'js/plupload/plupload.silverlight.xap' ),
-				'filters'             => array(
-					array(
-						'title'      => __( 'Allowed Files', 'liveblog' ),
-						'extensions' => '*',
+			foreach ( (array) glob( plugin_dir_path( __FILE__ ) . 'build/*.bundle.js' ) as $chunk ) {
+				$handle = self::KEY . '-chunk-' . basename( $chunk, '.bundle.js' );
+
+				// load_script_textdomain() finds a script's translations from its registered URL.
+				wp_register_script( $handle, plugins_url( 'build/' . basename( $chunk ), __FILE__ ), array(), self::VERSION, true );
+				$translations = load_script_textdomain( $handle, 'liveblog' );
+				wp_deregister_script( $handle );
+
+				if ( ! $translations ) {
+					continue;
+				}
+
+				// The same snippet WordPress prints for wp_set_script_translations().
+				wp_add_inline_script(
+					self::KEY,
+					sprintf(
+						'( function( domain, translations ) { var localeData = translations.locale_data[ domain ] || translations.locale_data.messages; localeData[""].domain = domain; wp.i18n.setLocaleData( localeData, domain ); } )( "liveblog", %s );',
+						$translations
 					),
-				),
-				'multipart'           => true,
-				'urlstream_upload'    => true,
-				'multipart_params'    => array(
-					'action'   => 'upload-attachment',
-					'_wpnonce' => wp_create_nonce( 'media-form' ),
-				),
-			);
-
-			$settings = array(
-				'defaults' => $defaults,
-				'browser'  => array(
-					'mobile'    => ( function_exists( 'jetpack_is_mobile' ) ? jetpack_is_mobile() : wp_is_mobile() ), // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_is_mobile_wp_is_mobile -- Fallback when Jetpack is not available.
-					'supported' => _device_can_upload(),
-				),
-			);
-
-			$script = 'var _wpPluploadSettings = ' . wp_json_encode( $settings ) . ';';
-			$data   = $wp_scripts->get_data( 'wp-plupload', 'data' );
-
-			if ( ! empty( $data ) ) {
-				$script = "$data\n$script";
+					'before'
+				);
 			}
-
-			$wp_scripts->add_data( 'wp-plupload', 'data', $script );
 		}
 
 		/**
@@ -1624,6 +1584,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				'key_button',
 				'templates',
 				'formats',
+				'option_labels',
 				'title',
 				'template',
 				'wrap',
@@ -1713,8 +1674,8 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 			$buttons = array(
 				'enable'  => array(
 					'value'       => 'enable',
-					'text'        => __( 'Enable', 'liveblog' ),
-					'description' => __( 'Enables liveblog on this post. Posting tools are enabled for editors, visitors get the latest updates.', 'liveblog' ),
+					'text'        => _x( 'Enable', 'turn on the liveblog', 'liveblog' ),
+					'description' => __( 'Adds a liveblog to this post. Editors get posting tools, and visitors see new entries as they are published.', 'liveblog' ),
 					'active-text' => sprintf(
 						/* translators: %s: optional link to view the liveblog */
 						__( 'There is an <strong>enabled</strong> liveblog on this post.%s', 'liveblog' ),
@@ -1725,8 +1686,8 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				),
 				'archive' => array(
 					'value'       => 'archive',
-					'text'        => __( 'Archive', 'liveblog' ),
-					'description' => __( 'Archives the liveblog on this post. Visitors still see the liveblog entries, but posting tools are hidden.', 'liveblog' ),
+					'text'        => _x( 'Archive', 'archive the liveblog', 'liveblog' ),
+					'description' => __( 'Archives the liveblog on this post. Visitors still see its entries, but posting tools are hidden.', 'liveblog' ),
 					'active-text' => sprintf(
 						/* translators: %s: optional link to view the liveblog archive */
 						__( 'There is an <strong>archived</strong> liveblog on this post.%s', 'liveblog' ),
@@ -1737,8 +1698,8 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				),
 				'disable' => array(
 					'value'       => 'disable',
-					'text'        => __( 'Disable', 'liveblog' ),
-					'description' => __( 'Removes liveblog from this post. Existing entries are kept as comments.', 'liveblog' ),
+					'text'        => _x( 'Disable', 'turn off the liveblog', 'liveblog' ),
+					'description' => __( 'Removes the liveblog from this post. Its entries are kept, and come back if you enable it again.', 'liveblog' ),
 					'active-text' => '',
 					'primary'     => false,
 					'disabled'    => false,
@@ -2013,7 +1974,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		 */
 		public static function ajax_current_user_can_edit_liveblog() {
 			if ( ! self::current_user_can_edit_liveblog() ) {
-				self::send_forbidden_error( __( "Cheatin', uh?", 'liveblog' ) );
+				self::send_forbidden_error( __( 'Sorry, you are not allowed to edit this liveblog.', 'liveblog' ) );
 			}
 		}
 
@@ -2048,7 +2009,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		 */
 		public static function ajax_current_user_can_edit_liveblog_for_post( $post_id ) {
 			if ( ! self::current_user_can_edit_liveblog_for_post( $post_id ) ) {
-				self::send_forbidden_error( __( "Cheatin', uh?", 'liveblog' ) );
+				self::send_forbidden_error( __( 'Sorry, you are not allowed to edit this liveblog.', 'liveblog' ) );
 			}
 		}
 
@@ -2130,7 +2091,8 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		}
 
 		/**
-		 * Modify the header and description in the global array.
+		 * Send an error status with a custom reason phrase, and the message as a
+		 * JSON body.
 		 *
 		 * @global array $wp_header_to_desc
 		 * @param int    $status  HTTP status code.
@@ -2147,6 +2109,12 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 			status_header( $status );
 
 			$wp_header_to_desc[ $status ] = $official_message; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring original value.
+
+			// HTTP/2 drops the reason phrase, so send the message in the body too, as the REST API does.
+			if ( ! headers_sent() ) {
+				header( 'Content-Type: application/json; charset=' . get_option( 'blog_charset' ) );
+			}
+			echo wp_json_encode( array( 'message' => $message ) );
 		}
 
 		/**
@@ -2450,17 +2418,4 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		}
 	}
 	WPCOM_Liveblog::load();
-
-	/** Plupload Helpers */
-	if ( ! function_exists( 'wp_convert_hr_to_bytes' ) ) {
-		require_once ABSPATH . 'wp-includes/load.php';
-	}
-
-	if ( ! function_exists( 'size_format' ) ) {
-		require_once ABSPATH . 'wp-includes/functions.php';
-	}
-
-	if ( ! function_exists( 'wp_max_upload_size' ) ) {
-		require_once ABSPATH . 'wp-includes/media.php';
-	}
 endif;
