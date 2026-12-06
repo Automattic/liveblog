@@ -205,6 +205,41 @@ final class LiveblogTest extends TestCase {
 	}
 
 	/**
+	 * A legacy endpoint request must leave the entries cache alone. Anyone can
+	 * send one, so clearing the cache here let any visitor force a full
+	 * rebuild on every request.
+	 */
+	public function test_legacy_request_keeps_entries_cache(): void {
+		WPCOM_Liveblog::$post_id = $this->create_liveblog_post();
+		$key                     = 'liveblog_entries_asc_' . WPCOM_Liveblog::$post_id;
+		wp_cache_set( $key, array( 'cached' ), 'liveblog' );
+		set_query_var( WPCOM_Liveblog::URL_ENDPOINT, '1/2' );
+
+		// Stop before the handler sends its response and exits.
+		$stop = static function () {
+			throw new \RuntimeException( 'dispatched' );
+		};
+		add_action( 'liveblog_ajax_request', $stop );
+
+		$method = new \ReflectionMethod( WPCOM_Liveblog::class, 'handle_ajax_request' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
+
+		try {
+			$method->invoke( null );
+			$this->fail( 'The legacy request was not dispatched.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'dispatched', $e->getMessage() );
+		} finally {
+			remove_action( 'liveblog_ajax_request', $stop );
+			set_query_var( WPCOM_Liveblog::URL_ENDPOINT, '' );
+		}
+
+		$this->assertSame( array( 'cached' ), wp_cache_get( $key, 'liveblog' ) );
+	}
+
+	/**
 	 * Create a published post with liveblog enabled and return its ID.
 	 *
 	 * @param array<string, mixed> $post_args Optional overrides for the created post.
