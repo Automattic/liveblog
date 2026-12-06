@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { getSettings, setSettings } from '@wordpress/date';
-import { formattedTime, timeAgo, getCurrentTimestamp } from '../utils';
+import {
+	formattedDateTime,
+	formattedTime,
+	timeAgo,
+	getCurrentTimestamp,
+} from '../utils';
 
 describe( 'time utils', () => {
 	it( 'getCurrentTimestamp should return the current timestamp', () => {
@@ -232,6 +237,19 @@ describe( 'time utils', () => {
 			);
 			// 12:00 UTC + 2 hours (CEST) = 14:00
 			expect( summerResult ).toBe( '14:00' );
+		} );
+	} );
+
+	describe( 'formattedDateTime', () => {
+		it( 'should show the date and the time of day', () => {
+			// Timestamp for 2024-01-15 12:30:00 UTC
+			const result = formattedDateTime( 1705321800, {
+				utc_offset: 0,
+				date_format: 'j F Y',
+				time_format: 'H:i',
+				timezone_string: 'Europe/London',
+			} );
+			expect( result ).toBe( '15 January 2024 - 12:30' );
 		} );
 	} );
 } );

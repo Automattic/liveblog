@@ -1,4 +1,5 @@
 import { dateI18n } from '@wordpress/date';
+import { _x, sprintf } from '@wordpress/i18n';
 
 export const getLastOfObject = ( object ) =>
 	object[ Object.keys( object )[ Object.keys( object ).length - 1 ] ];
@@ -219,6 +220,31 @@ export const formattedTime = (
 		timeFormat,
 		timestamp * 1000,
 		timezoneString || parseInt( utcOffset, 10 )
+	);
+
+/**
+ * Returns an entry's date and time, as the key events timeline shows them.
+ *
+ * @param {number} timestamp Unix timestamp in seconds.
+ * @param {Object} config    Front-end settings with the site's date, time and timezone options.
+ * @return {string} Formatted date and time.
+ */
+export const formattedDateTime = ( timestamp, config ) =>
+	sprintf(
+		/* translators: 1: entry date, 2: entry time */
+		_x( '%1$s - %2$s', 'entry date and time', 'liveblog' ),
+		formattedTime(
+			timestamp,
+			config.utc_offset,
+			config.date_format,
+			config.timezone_string
+		),
+		formattedTime(
+			timestamp,
+			config.utc_offset,
+			config.time_format,
+			config.timezone_string
+		)
 	);
 
 export const getCurrentTimestamp = () => Math.floor( Date.now() / 1000 );

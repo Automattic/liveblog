@@ -13,7 +13,7 @@
 		echo esc_html(
 			sprintf(
 				/* translators: 1: entry date, 2: entry time */
-				_x( '%1$s - %2$s', 'key event date and time', 'liveblog' ),
+				_x( '%1$s - %2$s', 'entry date and time', 'liveblog' ),
 				$entry_date,
 				$entry_time
 			)
