@@ -303,7 +303,7 @@ Searches existing hashtags to suggest when an editor types `#`.
 
 An array of up to 10 `WP_Term` objects from the `hashtags` taxonomy whose slug contains `term`, including hashtags that no entry uses any more. Each has the standard term fields (`term_id`, `name`, `slug`, `term_group`, `term_taxonomy_id`, `taxonomy`, `description`, `parent`, `count`, `filter`).
 
-The route is registered even when the hashtags feature is turned off with the `liveblog_features` filter. In that case the taxonomy doesn't exist and the route returns an `invalid_taxonomy` error.
+The route is only registered when the hashtags feature is on. If it's turned off with the `liveblog_features` filter, requests get a `404`. Before 1.13.1 the route was registered anyway and returned a `500` with an `invalid_taxonomy` error.
 
 ### `POST /{post_id}/post_state`
 
@@ -426,7 +426,7 @@ The handlers return the same data as their REST counterparts, built by the same 
 * `entry/<entry_id>/` returns the same shape as [`entry`](#get-post_identryentry_id), and accepts `?index=`.
 * `lazyload/<max>/<min>/` returns the same shape as [`lazyload`](#get-post_idlazyloadmax_timemin_time). Both timestamps are optional and default to `0`.
 * `preview/` takes `entry_content` from the request and returns `{ "html": "…" }`.
-* `crud/` takes `crud_action`, `content`, `entry_id`, `author_id` and `contributor_ids` as POST fields. A successful request saves the change but then stops with a PHP fatal error before it responds, because `ajax_crud_entry()` calls `for_json()` on the array that `do_crud_entry()` returns. Use the REST `crud` route instead.
+* `crud/` takes `crud_action`, `content`, `entry_id`, `author_id` and `contributor_ids` as POST fields. It returns the same shape as the REST [`crud`](#post-post_idcrud) route. Before 1.13.1 a successful request saved the change but then stopped with a PHP fatal error before it responded.
 
 How they differ from REST:
 
