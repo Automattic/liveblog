@@ -63,4 +63,29 @@ See [CONTRIBUTING.md](https://github.com/Automattic/liveblog/blob/main/CONTRIBUT
 
 ## Changelog
 
-See the [full changelog on GitHub](https://github.com/Automattic/liveblog/blob/main/CHANGELOG.md).
+The highlights of recent releases are below. Every change, including older releases, is listed in [CHANGELOG.md](https://github.com/Automattic/liveblog/blob/main/CHANGELOG.md).
+
+### 1.14.0
+
+- **Security:** Seven security fixes covering liveblog reads, the entry editor and entry formatting.
+- **New:** The whole plugin can be translated, and right-to-left languages are supported.
+- **Fixed:** Liveblogs on sites using a language variant, such as German (formal), show their entries again.
+- **Fixed:** Auto-archiving covers every liveblog, not just the 10 oldest. The first run after upgrading may archive several older liveblogs at once.
+- **Fixed:** AMP pages use the configured refresh interval.
+- **Fixed:** Typing `/` in the editor suggests commands such as `/key`.
+- **Removed:** The unused `liveblog-form.php` and `liveblog-single-entry.php` templates and the `liveblog_rich_text_editing_allowed` filter, none of which had any effect.
+
+### 1.13.0
+
+- **Security:** Entries on password-protected posts are no longer readable through the legacy endpoints or AMP without the password.
+- **Fixed:** The front-end editor no longer crashes, and image sizes set in the editor are kept.
+
+## Upgrade Notice
+
+### 1.14.0
+
+Fixes seven security issues. The first auto-archive run after upgrading may archive several older liveblogs at once.
+
+### 1.13.0
+
+Fixes a security issue that exposed entries on password-protected posts.
