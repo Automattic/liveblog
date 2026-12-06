@@ -1,18 +1,15 @@
 import './styles.scss';
+import { getErrorMessage } from './errorMessage';
 
 /* global ajaxurl, jQuery */
 jQuery( function ( $ ) {
 	const settings = window.liveblog_admin_settings;
 	const $metaBox = $( '#liveblog' ),
 		postId = $( '#post_ID' ).val(),
-		showError = function ( status, code ) {
-			const template = code
-					? settings.error_message_template
-					: settings.short_error_message_template,
-				message = template
-					.replace( '{error-message}', status )
-					.replace( '{error-code}', code );
-			$( 'p.error', $metaBox ).show().html( message );
+		showError = function ( xhr, status ) {
+			$( 'p.error', $metaBox )
+				.show()
+				.text( getErrorMessage( xhr, status ) );
 		};
 	$metaBox.on( 'click', 'button', function ( e ) {
 		e.preventDefault();
@@ -62,11 +59,7 @@ jQuery( function ( $ ) {
 				}
 			},
 			error( xhr, status ) {
-				if ( xhr.status && xhr.status > 200 ) {
-					showError( xhr.statusText, xhr.status );
-				} else {
-					showError( status );
-				}
+				showError( xhr, status );
 			},
 		} );
 	} );

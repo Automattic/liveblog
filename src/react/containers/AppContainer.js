@@ -1,5 +1,6 @@
 import React, { Component, Suspense } from 'react';
 import PropTypes from 'prop-types';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { bindActionCreators } from 'redux';
 import { connect } from 'react-redux';
 
@@ -39,7 +40,11 @@ class AppContainer extends Component {
 		return (
 			<div style={ { position: 'relative' } }>
 				{ page === 1 && canEdit && (
-					<Suspense fallback={ <div>Loading editor...</div> }>
+					<Suspense
+						fallback={
+							<div>{ __( 'Loading editor…', 'liveblog' ) }</div>
+						}
+					>
 						<Editor isEditing={ false } />
 					</Suspense>
 				) }
@@ -49,7 +54,11 @@ class AppContainer extends Component {
 				/>
 				{ canEdit && (
 					<div className="liveblog-updates-count">
-						Updates: { total }
+						{ sprintf(
+							/* translators: %d: number of entries in the liveblog */
+							_n( '%d entry', '%d entries', total, 'liveblog' ),
+							total
+						) }
 					</div>
 				) }
 				<PaginationContainer />

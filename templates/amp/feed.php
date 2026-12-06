@@ -31,7 +31,7 @@ $social           = $settings['social'];
 		<?php else : ?>
 			on="tap:AMP.navigateTo(url='<?php echo esc_url( $links->base ); ?>')"
 		<?php endif ?>
-		class="ampstart-btn caps"><?php esc_html_e( 'You have updates', 'liveblog' ); ?></button>
+		class="ampstart-btn caps"><?php esc_html_e( 'Show new entries', 'liveblog' ); ?></button>
 	<div items>
 
 	<?php foreach ( $this->get( 'entries' ) as $entry ) : ?>

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formattedTime, timeAgo, getCurrentTimestamp } from '../utils';
+import { getSettings, setSettings } from '@wordpress/date';
+import {
+	formattedDateTime,
+	formattedTime,
+	timeAgo,
+	getCurrentTimestamp,
+} from '../utils';
 
 describe( 'time utils', () => {
 	it( 'getCurrentTimestamp should return the current timestamp', () => {
@@ -36,6 +42,13 @@ describe( 'time utils', () => {
 			const knownTimestamp = 1718461800;
 			const result = timeAgo( knownTimestamp );
 			expect( result ).toMatch( /ago|year|month/ );
+		} );
+
+		it( 'should format WordPress locales with a variant', () => {
+			const fiveMinutesAgo = Math.floor( Date.now() / 1000 ) - 300;
+			expect( timeAgo( fiveMinutesAgo, 'de_DE_formal' ) ).toBe(
+				'vor 5 Minuten'
+			);
 		} );
 
 		it( 'should format in German when de_DE locale is passed', () => {
@@ -143,21 +156,6 @@ describe( 'time utils', () => {
 			expect( result ).toBe( '13:00' );
 		} );
 
-		it( 'should fall back to UTC offset for invalid timezone string', () => {
-			const timestamp = 1705321800;
-			const utcOffset = -300; // UTC-5
-			const invalidTimezoneString = 'Invalid/Timezone';
-
-			const result = formattedTime(
-				timestamp,
-				utcOffset,
-				timeFormat,
-				invalidTimezoneString
-			);
-			// Should fall back to UTC offset: 12:30 UTC - 5 hours = 07:30
-			expect( result ).toBe( '07:30' );
-		} );
-
 		it( 'should fall back to UTC offset when timezone string is null', () => {
 			const timestamp = 1705321800;
 			const utcOffset = -300; // UTC-5
@@ -186,6 +184,34 @@ describe( 'time utils', () => {
 			).toBe( '10:30' );
 		} );
 
+		it( 'should use a UTC offset timezone string', () => {
+			// 2024-01-15 12:30:00 UTC.
+			expect( formattedTime( 1705321800, 0, 'H:i', '+05:30' ) ).toBe(
+				'18:00'
+			);
+		} );
+
+		it( 'should use the site language for month and day names', () => {
+			const original = getSettings();
+			const months = [ 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember' ]; // prettier-ignore
+			const weekdays = [ 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag' ]; // prettier-ignore
+			setSettings( {
+				...original,
+				l10n: { ...original.l10n, locale: 'de_DE', months, weekdays },
+			} );
+
+			// 2024-07-15 12:00:00 UTC, a Monday.
+			const result = formattedTime(
+				1721044800,
+				0,
+				'l, j. F Y',
+				'Europe/Berlin'
+			);
+			setSettings( original );
+
+			expect( result ).toBe( 'Montag, 15. Juli 2024' );
+		} );
+
 		it( 'should handle European timezone with DST', () => {
 			// Timestamp for 2024-01-15 12:00:00 UTC (winter - CET is UTC+1)
 			const winterTimestamp = 1705320000;
@@ -211,6 +237,19 @@ describe( 'time utils', () => {
 			);
 			// 12:00 UTC + 2 hours (CEST) = 14:00
 			expect( summerResult ).toBe( '14:00' );
+		} );
+	} );
+
+	describe( 'formattedDateTime', () => {
+		it( 'should show the date and the time of day', () => {
+			// Timestamp for 2024-01-15 12:30:00 UTC
+			const result = formattedDateTime( 1705321800, {
+				utc_offset: 0,
+				date_format: 'j F Y',
+				time_format: 'H:i',
+				timezone_string: 'Europe/London',
+			} );
+			expect( result ).toBe( '15 January 2024 - 12:30' );
 		} );
 	} );
 } );

@@ -148,6 +148,7 @@ class WPCOM_Liveblog_AMP {
 		/** This filter is documented in liveblog.php */
 		if ( apply_filters( 'liveblog_load_default_styles', true ) ) {
 			wp_enqueue_style( 'liveblog', plugin_dir_url( __DIR__ ) . 'build/amp.css', array(), WPCOM_Liveblog::VERSION );
+			wp_style_add_data( 'liveblog', 'rtl', 'replace' );
 		}
 	}
 
@@ -367,6 +368,20 @@ class WPCOM_Liveblog_AMP {
 	const AMP_MIN_REFRESH_INTERVAL = 15000;
 
 	/**
+	 * Gets the AMP live-list poll interval, in milliseconds.
+	 *
+	 * The liveblog refresh interval is in seconds, while amp-live-list takes
+	 * milliseconds and requires at least 15 seconds.
+	 *
+	 * @since 1.14.0
+	 *
+	 * @return int The poll interval in milliseconds.
+	 */
+	public static function get_refresh_interval() {
+		return max( self::AMP_MIN_REFRESH_INTERVAL, (int) WPCOM_Liveblog::get_refresh_interval() * 1000 );
+	}
+
+	/**
 	 * Builds entry data for liveblog entries feed template on AMP.
 	 *
 	 * @param  array  $entries liveblog entries.
@@ -375,8 +390,7 @@ class WPCOM_Liveblog_AMP {
 	 * @return string          Rendered template.
 	 */
 	public static function build_entries_feed( $entries, $request, $post_id ) {
-		// AMP live-list requires a minimum poll interval of 15 seconds.
-		$refresh_interval = max( self::AMP_MIN_REFRESH_INTERVAL, WPCOM_Liveblog::get_refresh_interval() );
+		$refresh_interval = self::get_refresh_interval();
 
 		$rendered = self::get_template(
 			'feed',
@@ -413,9 +427,36 @@ class WPCOM_Liveblog_AMP {
 			$entries[ $key ]->date           = self::get_entry_date( $entry );
 			$entries[ $key ]->update_time    = $entry->timestamp;
 			$entries[ $key ]->share_link_amp = self::build_single_entry_permalink( $permalink, $entry->id );
+			$entries[ $key ]->content        = self::escape_restricted_shortcodes( $entry->content );
 		}
 
 		return $entries;
+	}
+
+	/**
+	 * Stop restricted shortcodes in entry content from running on AMP.
+	 *
+	 * AMP appends the raw entry content inside `the_content` before core's
+	 * do_shortcode() runs, so render_content() never sees it. Sanitize first, as
+	 * the template does, because kses can reassemble a split shortcode. Then
+	 * encode the opening bracket of each restricted tag, which leaves the markup
+	 * structure untouched and shows the tag as text instead of running it.
+	 *
+	 * @param string $content Entry content.
+	 * @return string Sanitized content with restricted shortcodes neutralized.
+	 */
+	private static function escape_restricted_shortcodes( $content ) {
+		$content    = wp_kses_post( $content );
+		$restricted = apply_filters( 'liveblog_entry_restrict_shortcodes', WPCOM_Liveblog_Entry::$restricted_shortcodes );
+
+		if ( ! is_array( $restricted ) || ! $restricted ) {
+			return $content;
+		}
+
+		$tags = implode( '|', array_map( 'preg_quote', array_keys( $restricted ), array_fill( 0, count( $restricted ), '/' ) ) );
+
+		// Same tag boundary as get_shortcode_regex().
+		return preg_replace( '/\[(?=(?:' . $tags . ')(?![\w-]))/', '&#91;', $content );
 	}
 
 	/**
@@ -425,7 +466,11 @@ class WPCOM_Liveblog_AMP {
 	 * @return string        Time Ago
 	 */
 	public static function get_entry_time_ago( $entry ) {
-		return human_time_diff( $entry->entry_time, time() ) . ' ago';
+		return sprintf(
+			/* translators: %s: time since the entry was published, such as "5 minutes" */
+			__( '%s ago', 'liveblog' ),
+			human_time_diff( $entry->entry_time, time() )
+		);
 	}
 
 	/**
@@ -435,10 +480,7 @@ class WPCOM_Liveblog_AMP {
 	 * @return string        Date
 	 */
 	public static function get_entry_date( $entry ) {
-		$utc_offset  = get_option( 'gmt_offset' ) . 'hours';
-		$date_format = get_option( 'date_format' );
-
-		return date_i18n( $date_format, strtotime( $utc_offset, $entry->entry_time ) );
+		return wp_date( get_option( 'date_format' ), $entry->entry_time );
 	}
 
 	/**

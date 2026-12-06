@@ -17,7 +17,7 @@
 				?>
 selected="selected" <?php endif; ?> value="<?php echo esc_attr( $template ); ?>">
 									<?php
-									echo esc_html( ucwords( str_replace( '-', ' ', $template ) ) );
+									echo esc_html( $option_labels[ $template ] ?? ucwords( str_replace( '-', ' ', $template ) ) );
 									?>
 </option>
 		<?php endforeach; ?>
@@ -31,7 +31,7 @@ selected="selected" <?php endif; ?> value="<?php echo esc_attr( $template ); ?>"
 				?>
 selected="selected" <?php endif; ?> value="<?php echo esc_attr( $format ); ?>">
 									<?php
-									echo esc_html( ucwords( str_replace( '-', ' ', $format ) ) );
+									echo esc_html( $option_labels[ $format ] ?? ucwords( str_replace( '-', ' ', $format ) ) );
 									?>
 </option>
 		<?php endforeach; ?>

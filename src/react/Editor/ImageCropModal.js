@@ -8,7 +8,7 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import ReactCrop from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { getCroppedImage, scaleToNaturalDimensions } from './cropUtils';
@@ -16,11 +16,11 @@ import { getCroppedImage, scaleToNaturalDimensions } from './cropUtils';
 /**
  * Modal component for cropping images before upload.
  *
- * @param {Object}   props                Component props.
- * @param {File}     props.imageFile      The image file to crop.
- * @param {Function} props.onCropComplete Called with the cropped File when user confirms.
- * @param {Function} props.onCancel       Called when user cancels the crop.
- * @param {number}   props.aspectRatio    Optional fixed aspect ratio for the crop.
+ * @param {Object}               props                Component props.
+ * @param {File}                 props.imageFile      The image file to crop.
+ * @param {(file: File) => void} props.onCropComplete Called with the cropped File when user confirms.
+ * @param {() => void}           props.onCancel       Called when user cancels the crop.
+ * @param {number}               props.aspectRatio    Optional fixed aspect ratio for the crop.
  * @return {import('react').ReactNode} The modal component or null if no image.
  */
 function ImageCropModal( {
@@ -143,7 +143,7 @@ function ImageCropModal( {
 						id="liveblog-crop-modal-title"
 						className="liveblog-crop-modal-title"
 					>
-						{ __( 'Crop Image', 'liveblog' ) }
+						{ __( 'Crop image', 'liveblog' ) }
 					</h2>
 					<button
 						type="button"
@@ -195,7 +195,7 @@ function ImageCropModal( {
 					>
 						{ isProcessing
 							? __( 'Processing…', 'liveblog' )
-							: __( 'Apply', 'liveblog' ) }
+							: _x( 'Apply', 'crop image', 'liveblog' ) }
 					</button>
 				</div>
 			</div>

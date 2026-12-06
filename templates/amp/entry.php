@@ -65,7 +65,7 @@
 			<?php echo wp_kses_post( $this->get( 'content' ) ); ?>
 
 			<?php if ( $single ) : ?>
-				<a href="<?php echo esc_url( $share_link ); ?>">View in feed</a>
+				<a href="<?php echo esc_url( $share_link ); ?>"><?php esc_html_e( 'View in feed', 'liveblog' ); ?></a>
 			<?php endif; ?>
 
 			<?php if ( count( $social ) > 1 ) : ?>

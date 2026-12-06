@@ -19,6 +19,9 @@ jobs:
 
     env:
       WP_VERSION: ${{ matrix.wordpress }}
+      # Without this, the tests run on the PHP version in .wp-env.json,
+      # whatever the matrix says.
+      WP_ENV_PHP_VERSION: ${{ matrix.php }}
 
     strategy:
       matrix:
@@ -26,9 +29,12 @@ jobs:
           # Check lowest supported WP version, with the lowest supported PHP.
           - wordpress: '6.4'
             php: '7.4'
+          # The WP version in the readme's "Tested up to", with the latest PHP.
+          - wordpress: '7.1'
+            php: '8.5'
           # Check latest WP with the latest PHP.
           - wordpress: 'master'
-            php: 'latest'
+            php: '8.6'
       fail-fast: false
 
     steps:
@@ -37,11 +43,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install wordpress environment
-        run: npm install -g @wordpress/env
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install Node.js dependencies
+        run: npm ci
 
       - name: Setup PHP ${{ matrix.php }}
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           extensions: ${{ matrix.extensions }}
@@ -61,7 +73,7 @@ jobs:
           composer-options: "${{ matrix.composer-options }}"
 
       - name: Setup wp-env
-        run: wp-env start
+        run: npx --no wp-env start
         env:
           WP_ENV_CORE: WordPress/WordPress#${{ matrix.wordpress == 'latest' && 'master' || matrix.wordpress }}
 

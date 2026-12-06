@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { polling, getEntries } from '../api';
+import { polling, getEntries, getAuthors, getHashtags } from '../api';
 
 // Mock rxjs/ajax
 vi.mock( 'rxjs/ajax', () => ( {
@@ -126,6 +126,66 @@ describe( 'api service', () => {
 			expect( result.url ).toBe(
 				'https://example.com/wp-json/liveblog/v1/123/entries/1734567870/1734567870/'
 			);
+		} );
+	} );
+
+	describe.each( [
+		[ 'getAuthors', getAuthors, 3, 'authors' ],
+		[ 'getHashtags', getHashtags, 2, 'hashtags' ],
+	] )( '%s', ( name, search, index, route ) => {
+		const configFor = ( base ) => {
+			const autocomplete = [];
+			autocomplete[ index ] = { url: `${ base }123/${ route }/` };
+			return { autocomplete, nonce: 'abc', cross_domain: false };
+		};
+		const term = '..\\..\\wp\\v2\\users?_method=POST&a=b#c';
+
+		it( 'appends a plain term unchanged', () => {
+			const result = search(
+				'jane-doe',
+				configFor( 'https://example.com/wp-json/liveblog/v1/' )
+			);
+
+			expect( result.url ).toBe(
+				`https://example.com/wp-json/liveblog/v1/123/${ route }/jane-doe`
+			);
+		} );
+
+		it( 'keeps an encoded term inside the route with pretty permalinks', () => {
+			const url = new URL(
+				search(
+					term,
+					configFor( 'https://example.com/wp-json/liveblog/v1/' )
+				).url
+			);
+
+			expect(
+				url.pathname.startsWith(
+					`/wp-json/liveblog/v1/123/${ route }/`
+				)
+			).toBe( true );
+			expect(
+				decodeURIComponent( url.pathname.split( '/' ).pop() )
+			).toBe( term );
+			expect( url.search ).toBe( '' );
+			expect( url.hash ).toBe( '' );
+		} );
+
+		it( 'keeps an encoded term inside rest_route with plain permalinks', () => {
+			const url = new URL(
+				search(
+					term + '&rest_route=/wp/v2/users',
+					configFor( 'https://example.com/?rest_route=/liveblog/v1/' )
+				).url
+			);
+
+			expect( [ ...url.searchParams.keys() ] ).toEqual( [
+				'rest_route',
+			] );
+			expect( url.searchParams.get( 'rest_route' ) ).toBe(
+				`/liveblog/v1/123/${ route }/${ term }&rest_route=/wp/v2/users`
+			);
+			expect( url.hash ).toBe( '' );
 		} );
 	} );
 } );

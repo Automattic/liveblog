@@ -10,7 +10,8 @@
 
 import React, { useEffect, useCallback, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { __ } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
+import { displayShortcut } from '@wordpress/keycodes';
 
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
@@ -47,6 +48,7 @@ import {
 
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from '@lexical/html';
 import {
+	$addUpdateTag,
 	$getRoot,
 	$insertNodes,
 	$getSelection,
@@ -142,7 +144,9 @@ function ResizableImage( { src, alt, width, height, nodeKey } ) {
 		}
 
 		const handleMouseMove = ( event ) => {
-			const deltaX = event.clientX - startPos.current.x;
+			// The handle sits on the bottom left in right-to-left languages.
+			const deltaX =
+				( event.clientX - startPos.current.x ) * ( isRTL() ? -1 : 1 );
 			const newWidth = Math.max( 50, startSize.current.width + deltaX );
 			const newHeight = Math.round( newWidth / aspectRatio.current );
 
@@ -203,9 +207,80 @@ function ResizableImage( { src, alt, width, height, nodeKey } ) {
 	);
 }
 
+// Attributes an image may carry. Anything else (event handlers, style, data-*)
+// is dropped, because exportDOM() sets these on a live <img> element.
+const IMAGE_ATTRIBUTES = [
+	'src',
+	'alt',
+	'width',
+	'height',
+	'class',
+	'srcset',
+	'sizes',
+	'loading',
+	'title',
+];
+
+/**
+ * Whether a URL is http(s) or relative.
+ *
+ * Uses the URL parser so whitespace and control characters are handled the
+ * same way the browser handles them.
+ *
+ * @param {string} url URL to check.
+ * @return {boolean} True if the URL is safe to load.
+ */
+function isSafeImageUrl( url ) {
+	try {
+		const { protocol } = new URL( url, 'https://relative.invalid/' );
+		return protocol === 'https:' || protocol === 'http:';
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Whether every URL in a srcset is safe.
+ *
+ * @param {string} srcset srcset attribute value.
+ * @return {boolean} True if every candidate URL is safe.
+ */
+function isSafeSrcset( srcset ) {
+	return srcset
+		.split( ',' )
+		.map( ( candidate ) => candidate.trim().split( /\s+/ )[ 0 ] )
+		.filter( Boolean )
+		.every( isSafeImageUrl );
+}
+
+/**
+ * Keep only allowlisted image attributes with safe values.
+ *
+ * @param {Object} attributes Attribute name to value map.
+ * @return {Object} Sanitized attributes.
+ */
+function sanitizeImageAttributes( attributes ) {
+	const clean = {};
+	IMAGE_ATTRIBUTES.forEach( ( name ) => {
+		const value = attributes[ name ];
+		if ( value === null || value === undefined ) {
+			return;
+		}
+		const stringValue = String( value );
+		if ( name === 'src' && ! isSafeImageUrl( stringValue ) ) {
+			return;
+		}
+		if ( name === 'srcset' && ! isSafeSrcset( stringValue ) ) {
+			return;
+		}
+		clean[ name ] = stringValue;
+	} );
+	return clean;
+}
+
 /**
  * ImageNode - Custom Lexical node for displaying images.
- * Preserves all attributes from the original <img> element for flexible rendering.
+ * Keeps an allowlisted set of attributes from the original <img> element.
  */
 class ImageNode extends DecoratorNode {
 	__src;
@@ -227,10 +302,15 @@ class ImageNode extends DecoratorNode {
 
 	constructor( src, alt = '', attributes = {}, key ) {
 		super( key );
-		this.__src = src;
-		this.__alt = alt;
-		// Store all attributes, ensuring src and alt are always present
-		this.__attributes = { ...attributes, src, alt };
+		// Every path (paste, importJSON, clone) builds the node here, so
+		// sanitize once. An unsafe src is dropped and leaves an empty image.
+		this.__attributes = sanitizeImageAttributes( {
+			...attributes,
+			src,
+			alt,
+		} );
+		this.__src = this.__attributes.src || '';
+		this.__alt = this.__attributes.alt || '';
 	}
 
 	setDimensions( width, height ) {
@@ -286,12 +366,14 @@ class ImageNode extends DecoratorNode {
 
 	exportDOM() {
 		const img = document.createElement( 'img' );
-		// Export all stored attributes
-		Object.entries( this.__attributes ).forEach( ( [ key, value ] ) => {
-			if ( value !== null && value !== undefined && value !== '' ) {
-				img.setAttribute( key, value );
+		// Sanitize again: this element is live, so a stray handler would run.
+		Object.entries( sanitizeImageAttributes( this.__attributes ) ).forEach(
+			( [ key, value ] ) => {
+				if ( value !== '' ) {
+					img.setAttribute( key, value );
+				}
 			}
-		} );
+		);
 		return { element: img };
 	}
 
@@ -311,12 +393,14 @@ class ImageNode extends DecoratorNode {
 function convertImageElement( domNode ) {
 	if ( domNode instanceof HTMLImageElement ) {
 		const src = domNode.getAttribute( 'src' );
-		if ( src ) {
-			// Collect all attributes from the original element
+		if ( src && isSafeImageUrl( src ) ) {
+			// The constructor drops anything not on the allowlist.
 			const attributes = {};
-			for ( const attr of domNode.attributes ) {
-				attributes[ attr.name ] = attr.value;
-			}
+			IMAGE_ATTRIBUTES.forEach( ( name ) => {
+				if ( domNode.hasAttribute( name ) ) {
+					attributes[ name ] = domNode.getAttribute( name );
+				}
+			} );
 			const alt = attributes.alt || '';
 			return { node: $createImageNode( src, alt, attributes ) };
 		}
@@ -377,6 +461,9 @@ const nodes = [
 // Plugins
 // ============================================================================
 
+// Update tag for loading stored content, so autocomplete ignores it.
+const INITIAL_CONTENT_TAG = 'liveblog-initial-content';
+
 /**
  * Plugin to load initial HTML content into the editor.
  * Only loads content once on mount to avoid cursor position issues.
@@ -396,6 +483,7 @@ function InitialContentPlugin( { initialContent } ) {
 		hasLoadedRef.current = true;
 
 		editor.update( () => {
+			$addUpdateTag( INITIAL_CONTENT_TAG );
 			const parser = new DOMParser();
 			const dom = parser.parseFromString( initialContent, 'text/html' );
 			const generatedNodes = $generateNodesFromDOM( editor, dom );
@@ -455,8 +543,8 @@ function cleanLexicalHtml( html ) {
 
 /**
  * Plugin to export HTML when content changes.
- * @param {Object}   root0
- * @param {Function} root0.onChange
+ * @param {Object}                 root0
+ * @param {(html: string) => void} root0.onChange
  */
 function HtmlExportPlugin( { onChange } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -481,8 +569,8 @@ function HtmlExportPlugin( { onChange } ) {
 
 /**
  * Plugin to handle image insertion and drag-drop.
- * @param {Object}   root0
- * @param {Function} root0.handleImageUpload
+ * @param {Object}                          root0
+ * @param {(file: File) => Promise<string>} root0.handleImageUpload
  */
 function ImagePlugin( { handleImageUpload } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -587,6 +675,11 @@ function ImagePlugin( { handleImageUpload } ) {
 
 const AUTOCOMPLETE_TRIGGERS = [ '@', '#', '/', ':' ];
 
+// The @author and #hashtag terms are sent to the server, so only accept
+// the characters the server-side regexes match.
+const REMOTE_TERM_TRIGGERS = [ '@', '#' ];
+const REMOTE_TERM_PATTERN = /^[\w-]*$/;
+
 /**
  * Get the current trigger and search text from the selection.
  *
@@ -624,6 +717,14 @@ function getTriggerMatch( editor ) {
 
 			// Found a trigger
 			if ( AUTOCOMPLETE_TRIGGERS.includes( char ) ) {
+				const text = textContent.slice( i + 1, offset );
+				if (
+					REMOTE_TERM_TRIGGERS.includes( char ) &&
+					! REMOTE_TERM_PATTERN.test( text )
+				) {
+					return;
+				}
+
 				// Check if trigger is at start of text or preceded by space
 				if (
 					i === 0 ||
@@ -632,7 +733,7 @@ function getTriggerMatch( editor ) {
 				) {
 					result = {
 						trigger: char,
-						text: textContent.slice( i + 1, offset ),
+						text,
 						startOffset: i,
 						endOffset: offset,
 					};
@@ -647,9 +748,9 @@ function getTriggerMatch( editor ) {
 
 /**
  * Plugin to handle autocomplete suggestions.
- * @param {Object}   root0
- * @param {Array}    root0.suggestions
- * @param {Function} root0.onSearch
+ * @param {Object}                                  root0
+ * @param {Array}                                   root0.suggestions
+ * @param {(trigger: string, text: string) => void} root0.onSearch
  */
 function AutocompletePlugin( { suggestions, onSearch } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -847,21 +948,34 @@ function AutocompletePlugin( { suggestions, onSearch } ) {
 
 	// Update trigger match when content changes
 	useEffect( () => {
-		return editor.registerUpdateListener( ( { editorState } ) => {
-			editorState.read( () => {
-				const match = getTriggerMatch( editor );
-				setTriggerMatch( match );
-
-				if ( match && onSearch ) {
-					onSearch( match.trigger, match.text );
+		return editor.registerUpdateListener(
+			( { editorState, dirtyLeaves, tags } ) => {
+				// Only search after the user edits text. Loading stored
+				// content or moving the caret must not send a request
+				// built from text the user did not type.
+				if (
+					dirtyLeaves.size === 0 ||
+					tags.has( INITIAL_CONTENT_TAG )
+				) {
+					setTriggerMatch( null );
+					return;
 				}
 
-				// Reset selection when match changes
-				if ( match ) {
-					setSelectedIndex( 0 );
-				}
-			} );
-		} );
+				editorState.read( () => {
+					const match = getTriggerMatch( editor );
+					setTriggerMatch( match );
+
+					if ( match && onSearch ) {
+						onSearch( match.trigger, match.text );
+					}
+
+					// Reset selection when match changes
+					if ( match ) {
+						setSelectedIndex( 0 );
+					}
+				} );
+			}
+		);
 	}, [ editor, onSearch ] );
 
 	// Update menu position based on cursor
@@ -877,11 +991,17 @@ function AutocompletePlugin( { suggestions, onSearch } ) {
 			const range = selection.getRangeAt( 0 );
 			const rect = range.getBoundingClientRect();
 
-			// Position below the cursor
-			setMenuPosition( {
-				top: rect.bottom + 4,
-				left: rect.left,
-			} );
+			// Position below the cursor, opening towards the end of the line.
+			setMenuPosition(
+				isRTL()
+					? {
+							top: rect.bottom + 4,
+							right:
+								rootElement.ownerDocument.documentElement
+									.clientWidth - rect.right,
+						}
+					: { top: rect.bottom + 4, left: rect.left }
+			);
 		}
 	}, [ editor, triggerMatch, suggestions ] );
 
@@ -896,8 +1016,7 @@ function AutocompletePlugin( { suggestions, onSearch } ) {
 			className="liveblog-autocomplete-menu"
 			style={ {
 				position: 'fixed',
-				top: menuPosition.top,
-				left: menuPosition.left,
+				...menuPosition,
 				zIndex: 1000,
 			} }
 		>
@@ -966,12 +1085,12 @@ AutocompletePlugin.propTypes = {
 
 /**
  * Toolbar button component using Dashicons.
- * @param {Object}   root0
- * @param {Function} root0.onClick
- * @param {string}   root0.icon
- * @param {string}   root0.title
- * @param {boolean}  root0.isActive
- * @param {boolean}  root0.disabled
+ * @param {Object}     root0
+ * @param {() => void} root0.onClick
+ * @param {string}     root0.icon
+ * @param {string}     root0.title
+ * @param {boolean}    root0.isActive
+ * @param {boolean}    root0.disabled
  */
 function ToolbarButton( {
 	onClick,
@@ -1004,11 +1123,11 @@ ToolbarButton.propTypes = {
 
 /**
  * Link input modal component.
- * @param {Object}   root0
- * @param {string}   root0.url
- * @param {Function} root0.onChange
- * @param {Function} root0.onConfirm
- * @param {Function} root0.onCancel
+ * @param {Object}                root0
+ * @param {string}                root0.url
+ * @param {(url: string) => void} root0.onChange
+ * @param {() => void}            root0.onConfirm
+ * @param {() => void}            root0.onCancel
  */
 function LinkInput( { url, onChange, onConfirm, onCancel } ) {
 	return (
@@ -1116,9 +1235,9 @@ function getSelectionState( editor ) {
 
 /**
  * Complete toolbar for text formatting.
- * @param {Object}   root0
- * @param {boolean}  root0.readOnly
- * @param {Function} root0.handleImageUpload
+ * @param {Object}                          root0
+ * @param {boolean}                         root0.readOnly
+ * @param {(file: File) => Promise<string>} root0.handleImageUpload
  */
 function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 	const [ editor ] = useLexicalComposerContext();
@@ -1285,35 +1404,47 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 				<ToolbarButton
 					onClick={ formatBold }
 					icon="editor-bold"
-					title={ __( 'Bold (Ctrl+B)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Bold (%s)', 'liveblog' ),
+						displayShortcut.primary( 'b' )
+					) }
 					isActive={ selectionState.isBold }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatItalic }
 					icon="editor-italic"
-					title={ __( 'Italic (Ctrl+I)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Italic (%s)', 'liveblog' ),
+						displayShortcut.primary( 'i' )
+					) }
 					isActive={ selectionState.isItalic }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatUnderline }
 					icon="editor-underline"
-					title={ __( 'Underline (Ctrl+U)', 'liveblog' ) }
+					title={ sprintf(
+						/* translators: %s: keyboard shortcut */
+						__( 'Underline (%s)', 'liveblog' ),
+						displayShortcut.primary( 'u' )
+					) }
 					isActive={ selectionState.isUnderline }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatOrderedList }
 					icon="editor-ol"
-					title={ __( 'Ordered List', 'liveblog' ) }
+					title={ __( 'Ordered list', 'liveblog' ) }
 					isActive={ selectionState.listType === 'number' }
 					disabled={ readOnly }
 				/>
 				<ToolbarButton
 					onClick={ formatUnorderedList }
 					icon="editor-ul"
-					title={ __( 'Unordered List', 'liveblog' ) }
+					title={ __( 'Unordered list', 'liveblog' ) }
 					isActive={ selectionState.listType === 'bullet' }
 					disabled={ readOnly }
 				/>
@@ -1330,7 +1461,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 					<ToolbarButton
 						onClick={ openLinkModal }
 						icon="admin-links"
-						title={ __( 'Add Link', 'liveblog' ) }
+						title={ __( 'Add link', 'liveblog' ) }
 						isActive={ selectionState.isLink }
 						disabled={ readOnly }
 					/>
@@ -1346,7 +1477,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 				<ToolbarButton
 					onClick={ removeLink }
 					icon="editor-unlink"
-					title={ __( 'Remove Link', 'liveblog' ) }
+					title={ __( 'Remove link', 'liveblog' ) }
 					disabled={ readOnly || ! selectionState.isLink }
 				/>
 				{ handleImageUpload && (
@@ -1357,7 +1488,7 @@ function ToolbarPlugin( { readOnly, handleImageUpload } ) {
 							title={
 								isUploading
 									? __( 'Uploading…', 'liveblog' )
-									: __( 'Insert Image', 'liveblog' )
+									: __( 'Insert image', 'liveblog' )
 							}
 							disabled={ readOnly || isUploading }
 						/>
@@ -1394,13 +1525,13 @@ ToolbarPlugin.propTypes = {
 /**
  * Main Lexical Editor component.
  *
- * @param {Object}   props                   - Component props.
- * @param {string}   props.initialContent    - Initial HTML content to load.
- * @param {Function} props.onChange          - Callback when content changes, receives HTML string.
- * @param {boolean}  props.readOnly          - Whether the editor is read-only.
- * @param {Function} props.handleImageUpload - Function to handle image uploads.
- * @param {Array}    props.suggestions       - Autocomplete suggestions to display.
- * @param {Function} props.onSearch          - Callback when autocomplete trigger detected.
+ * @param {Object}                                  props                   - Component props.
+ * @param {string}                                  props.initialContent    - Initial HTML content to load.
+ * @param {(html: string) => void}                  props.onChange          - Callback when content changes, receives HTML string.
+ * @param {boolean}                                 props.readOnly          - Whether the editor is read-only.
+ * @param {(file: File) => Promise<string>}         props.handleImageUpload - Function to handle image uploads.
+ * @param {Array}                                   props.suggestions       - Autocomplete suggestions to display.
+ * @param {(trigger: string, text: string) => void} props.onSearch          - Callback when autocomplete trigger detected.
  */
 const LexicalEditor = ( {
 	initialContent = '',

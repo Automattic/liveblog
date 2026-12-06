@@ -11,7 +11,7 @@ $avatar_url = get_avatar_url( $author['id'] );
 
 <div class="liveblog-meta-author">
 	<div class="liveblog-meta-author-avatar">
-		<amp-img alt="A view of the sea"
+		<amp-img alt=""
 		src="<?php echo esc_url( $avatar_url ); ?>"
 		width="20"
 		height="20"
