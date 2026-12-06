@@ -367,6 +367,20 @@ class WPCOM_Liveblog_AMP {
 	const AMP_MIN_REFRESH_INTERVAL = 15000;
 
 	/**
+	 * Gets the AMP live-list poll interval, in milliseconds.
+	 *
+	 * The liveblog refresh interval is in seconds, while amp-live-list takes
+	 * milliseconds and requires at least 15 seconds.
+	 *
+	 * @since 1.13.1
+	 *
+	 * @return int The poll interval in milliseconds.
+	 */
+	public static function get_refresh_interval() {
+		return max( self::AMP_MIN_REFRESH_INTERVAL, (int) WPCOM_Liveblog::get_refresh_interval() * 1000 );
+	}
+
+	/**
 	 * Builds entry data for liveblog entries feed template on AMP.
 	 *
 	 * @param  array  $entries liveblog entries.
@@ -375,8 +389,7 @@ class WPCOM_Liveblog_AMP {
 	 * @return string          Rendered template.
 	 */
 	public static function build_entries_feed( $entries, $request, $post_id ) {
-		// AMP live-list requires a minimum poll interval of 15 seconds.
-		$refresh_interval = max( self::AMP_MIN_REFRESH_INTERVAL, WPCOM_Liveblog::get_refresh_interval() );
+		$refresh_interval = self::get_refresh_interval();
 
 		$rendered = self::get_template(
 			'feed',

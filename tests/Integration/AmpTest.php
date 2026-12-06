@@ -57,6 +57,40 @@ final class AmpTest extends TestCase {
 	}
 
 	/**
+	 * The AMP poll interval follows the liveblog refresh interval, converted
+	 * from seconds to milliseconds. Comparing seconds with the 15000 ms
+	 * minimum meant the minimum always won.
+	 */
+	public function test_refresh_interval_follows_the_liveblog_setting(): void {
+		$sixty = static function () {
+			return 60;
+		};
+		add_filter( 'liveblog_refresh_interval', $sixty );
+
+		try {
+			$this->assertSame( 60000, WPCOM_Liveblog_AMP::get_refresh_interval() );
+		} finally {
+			remove_filter( 'liveblog_refresh_interval', $sixty );
+		}
+	}
+
+	/**
+	 * The AMP poll interval never drops below amp-live-list's 15 second minimum.
+	 */
+	public function test_refresh_interval_keeps_the_amp_minimum(): void {
+		$five = static function () {
+			return 5;
+		};
+		add_filter( 'liveblog_refresh_interval', $five );
+
+		try {
+			$this->assertSame( 15000, WPCOM_Liveblog_AMP::get_refresh_interval() );
+		} finally {
+			remove_filter( 'liveblog_refresh_interval', $five );
+		}
+	}
+
+	/**
 	 * Create a published post with liveblog enabled and return its ID.
 	 *
 	 * @param array<string, mixed> $post_args Optional overrides for the created post.
