@@ -297,7 +297,7 @@ class WPCOM_Liveblog_Entry_Query {
 	/**
 	 * Remove edits of entries that have since been deleted.
 	 *
-	 * Before 1.13.1, deleting an edited entry left its edit revisions in
+	 * Before 1.14.0, deleting an edited entry left its edit revisions in
 	 * place, so stored data can hold edits whose original entry is gone. A
 	 * delete marker for the same original means those edits must not be served.
 	 *

@@ -32,5 +32,5 @@ wp liveblog fix-archive
 
 ### Limitations
 
-* Before 1.13.1 it only found the 10 oldest liveblogs of the `post` post type. Since 1.13.1 it processes every liveblog on every supported post type.
+* Before 1.14.0 it only found the 10 oldest liveblogs of the `post` post type. Since 1.14.0 it processes every liveblog on every supported post type.
 * Step 3 matches entries to text by sorting comment IDs, not by checking which edit belongs to which entry. Review the `--dryrun` output before running it on a liveblog with many edits.

@@ -3,7 +3,7 @@
  * Plugin Name: Liveblog
  * Plugin URI: http://wordpress.org/extend/plugins/liveblog/
  * Description: Adds a live blog to a post: short, timestamped updates that appear for readers without reloading the page.
- * Version:     1.13.0
+ * Version:     1.14.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author:      WordPress.com VIP, Big Bite Creative and contributors
@@ -35,7 +35,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		 *
 		 * @var string
 		 */
-		const VERSION = '1.13.0';
+		const VERSION = '1.14.0';
 
 		/**
 		 * Rewrites version for flushing rewrite rules.
@@ -786,7 +786,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		 * that change liveblog state can work through the whole list without
 		 * the results shifting under them.
 		 *
-		 * @since 1.13.1
+		 * @since 1.14.0
 		 *
 		 * @param array $meta_query A WP_Query meta query.
 		 * @return int[] Post IDs, oldest first.

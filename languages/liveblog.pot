@@ -1,44 +1,50 @@
 # Copyright (C) 2026 WordPress.com VIP, Big Bite Creative and contributors
-# This file is distributed under the same license as the Liveblog plugin.
+# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Liveblog 1.13.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/liveblog\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-06T21:51:35+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-06T14:40:50+00:00\n"
+"Project-Id-Version: Liveblog 1.14.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/liveblog\n"
 "X-Domain: liveblog\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: liveblog.php
-#: liveblog.php:1623
-#: liveblog.php:1859
+#: liveblog.php:3
+#: liveblog.php:1631
+#: liveblog.php:1867
 msgid "Liveblog"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: liveblog.php
+#: liveblog.php:4
 msgid "http://wordpress.org/extend/plugins/liveblog/"
 msgstr ""
 
 #. Description of the plugin
-#: liveblog.php
+#: liveblog.php:5
 msgid "Adds a live blog to a post: short, timestamped updates that appear for readers without reloading the page."
 msgstr ""
 
 #. Author of the plugin
-#: liveblog.php
+#: liveblog.php:9
 msgid "WordPress.com VIP, Big Bite Creative and contributors"
 msgstr ""
 
 #. Author URI of the plugin
-#: liveblog.php
+#: liveblog.php:10
 msgid "https://github.com/Automattic/liveblog/graphs/contributors"
+msgstr ""
+
+#. translators: %s: time since the entry was published, such as "5 minutes"
+#: classes/class-wpcom-liveblog-amp.php:471
+#, php-format
+msgid "%s ago"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:351
@@ -52,47 +58,92 @@ msgid "Hashtag"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:353
-msgid "Search Hashtags"
+msgid "Search hashtags"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:354
-msgid "All Hashtags"
+msgid "Popular hashtags"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:355
-msgid "Parent Hashtag"
+msgid "All hashtags"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:356
-msgid "Parent Hashtag:"
+msgid "Edit hashtag"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:357
-msgid "Edit Hashtag"
+msgid "View hashtag"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:358
-msgid "Update Hashtag"
+msgid "Update hashtag"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:359
-msgid "Add New Hashtag"
+msgid "Add new hashtag"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:360
-msgid "New Hashtag"
+msgid "New hashtag name"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:361
+msgid "Separate hashtags with commas"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:362
+msgid "Add or remove hashtags"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:363
+msgid "Choose from the most used hashtags"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:364
+msgid "No hashtags found."
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:365
+msgid "No hashtags"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:366
+msgid "Hashtags list navigation"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:367
+msgid "Hashtags list"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:368
+msgctxt "hashtags"
+msgid "Most used"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:369
+msgid "&larr; Go to hashtags"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:370
+msgid "Hashtag link"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:371
+msgid "A link to a hashtag."
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-extend-feature-hashtags.php:372
 msgid "Hashtags"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-key-events-widget.php:38
-msgid "A list of key events displayed when the user is viewing a Liveblog post."
+msgid "Shows the key events of the liveblog being viewed."
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-key-events-widget.php:43
-msgid "Liveblog Key Events Widget"
+msgid "Liveblog key events"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-key-events-widget.php:85
@@ -100,7 +151,7 @@ msgid "Title:"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-key-events-widget.php:89
-msgid "Note: the number of key events displayed in the widget is defined in the Liveblog configuration inside each post."
+msgid "The number of key events shown is set in the Liveblog box when editing each post."
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-key-events.php:267
@@ -112,590 +163,668 @@ msgid "Format:"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-key-events.php:269
-msgid "Set template for key events shortcode, select a format and restrict most recent shown."
+msgid "Choose how the key events shortcode shows key events, and how many of the latest to show. 0 shows them all."
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-key-events.php:270
-msgid "Limit"
+msgid "Number to show:"
 msgstr ""
 
 #: classes/class-wpcom-liveblog-entry-key-events.php:271
 msgid "Save"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:416
-#: classes/class-wpcom-liveblog-entry.php:466
-#: classes/class-wpcom-liveblog-entry.php:509
+#: classes/class-wpcom-liveblog-entry-key-events.php:275
+msgid "Timeline"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-key-events.php:276
+msgid "List"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-key-events.php:277
+msgid "First line"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-key-events.php:278
+msgid "First sentence"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-key-events.php:279
+msgid "Whole entry"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry-key-events.php:401
+msgid "Key events"
+msgstr ""
+
+#: classes/class-wpcom-liveblog-entry.php:448
+#: classes/class-wpcom-liveblog-entry.php:512
+#: classes/class-wpcom-liveblog-entry.php:563
 msgid "Missing entry ID"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:557
+#: classes/class-wpcom-liveblog-entry.php:611
 msgid "Entry not found in this liveblog."
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:586
+#: classes/class-wpcom-liveblog-entry.php:640
 msgid "Error posting entry"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:590
-#: classes/class-wpcom-liveblog-entry.php:621
-msgid "Error retrieving comment"
+#: classes/class-wpcom-liveblog-entry.php:644
+#: classes/class-wpcom-liveblog-entry.php:675
+msgid "Error retrieving entry"
 msgstr ""
 
 #. translators: 1: argument.
-#: classes/class-wpcom-liveblog-entry.php:606
+#: classes/class-wpcom-liveblog-entry.php:660
 #, php-format
 msgid "Missing entry argument: %s"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:625
+#: classes/class-wpcom-liveblog-entry.php:679
 msgid "Error retrieving user"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-rest-api.php:469
+#: classes/class-wpcom-liveblog-rest-api.php:473
 msgid "Liveblog not found."
 msgstr ""
 
-#: classes/class-wpcom-liveblog-rest-api.php:503
+#: classes/class-wpcom-liveblog-rest-api.php:507
+#: liveblog.php:1977
+#: liveblog.php:2012
 msgid "Sorry, you are not allowed to edit this liveblog."
 msgstr ""
 
 #: classes/class-wpcom-liveblog-socketio-loader.php:105
-msgid "It is necessary to install socket.io-php-emitter in order to use Liveblog plugin with WebSocket support enabled."
+msgid "Install socket.io-php-emitter to use the Liveblog plugin with WebSocket support enabled."
 msgstr ""
 
 #. translators: 1: current PHP version, 2: minimum required PHP version.
 #: classes/class-wpcom-liveblog-socketio-loader.php:127
 #, php-format
-msgid "Your current PHP is version %1$s, which is too old to run the Liveblog plugin with WebSocket support enabled. The minimum required version is %2$s. Please, either update PHP or disable WebSocket support by removing or setting to false the constant LIVEBLOG_USE_SOCKETIO in wp-config.php."
+msgid "Your current PHP is version %1$s, which is too old to run the Liveblog plugin with WebSocket support enabled. The minimum required version is %2$s. Update PHP, or turn off WebSocket support by removing the LIVEBLOG_USE_SOCKETIO constant from wp-config.php or setting it to false."
 msgstr ""
 
 #: classes/class-wpcom-liveblog-socketio.php:98
 msgid "Liveblog was unable to connect to the Redis server. Please check your configuration."
 msgstr ""
 
-#: classes/class-wpcom-liveblog-socketio.php:153
-msgid "Unable to connect to the server to get new entries"
-msgstr ""
-
-#: liveblog.php:514
+#: liveblog.php:517
 msgid "No Liveblog post ID is set yet"
 msgstr ""
 
-#: liveblog.php:623
+#: liveblog.php:624
 msgid "This liveblog is password protected. Enter the post password to view its entries."
 msgstr ""
 
-#: liveblog.php:680
-msgid "A timestamp is missing. Correct URL: <permalink>/liveblog/<from>/</to>/"
+#: liveblog.php:681
+msgid "A timestamp is missing. The URL should end with /liveblog/FROM/TO/, where FROM and TO are Unix timestamps."
 msgstr ""
 
 #. translators: 1: crud action.
-#: liveblog.php:876
+#: liveblog.php:923
 #, php-format
 msgid "Invalid entry crud_action: %s"
 msgstr ""
 
-#: liveblog.php:1248
+#: liveblog.php:1288
 msgid "Unknown liveblog action"
 msgstr ""
 
-#: liveblog.php:1302
-#: liveblog.php:1409
-msgid "Error {error-code}: {error-message}"
-msgstr ""
-
-#: liveblog.php:1303
-#: liveblog.php:1410
-msgid "Error: {error-message}"
-msgstr ""
-
-#: liveblog.php:1407
-msgid "Do you really want to delete this entry? There is no way back."
-msgstr ""
-
-#: liveblog.php:1408
-msgid "Do you want to delete this key entry?"
-msgstr ""
-
-#: liveblog.php:1411
-msgid "Liveblog: {number} new update"
-msgstr ""
-
-#: liveblog.php:1412
-msgid "Liveblog: {number} new updates"
-msgstr ""
-
-#: liveblog.php:1413
-msgid "Provide URL for link:"
-msgstr ""
-
-#: liveblog.php:1416
-msgid "term-"
-msgstr ""
-
-#: liveblog.php:1417
-msgid "type-alert"
-msgstr ""
-
-#: liveblog.php:1418
-msgid "type-key"
-msgstr ""
-
-#: liveblog.php:1435
-msgid "Loading preview…"
-msgstr ""
-
-#: liveblog.php:1436
-msgid "New Entry"
-msgstr ""
-
-#: liveblog.php:1437
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:400
-#: build/163.bundle.js:573
-msgid "Publish Update"
-msgstr ""
-
-#: liveblog.php:1438
-msgid "Edit Entry"
-msgstr ""
-
-#: liveblog.php:1439
-msgid "Update"
-msgstr ""
-
-#: liveblog.php:1462
-msgid "Allowed Files"
-msgstr ""
-
-#: liveblog.php:1663
+#: liveblog.php:1671
 msgid "Visit the liveblog &rarr;"
 msgstr ""
 
-#: liveblog.php:1669
+#: liveblog.php:1677
+msgctxt "turn on the liveblog"
 msgid "Enable"
 msgstr ""
 
-#: liveblog.php:1670
-msgid "Enables liveblog on this post. Posting tools are enabled for editors, visitors get the latest updates."
+#: liveblog.php:1678
+msgid "Adds a liveblog to this post. Editors get posting tools, and visitors see new entries as they are published."
 msgstr ""
 
 #. translators: %s: optional link to view the liveblog
-#: liveblog.php:1673
+#: liveblog.php:1681
 #, php-format
 msgid "There is an <strong>enabled</strong> liveblog on this post.%s"
 msgstr ""
 
-#: liveblog.php:1681
+#: liveblog.php:1689
+msgctxt "archive the liveblog"
 msgid "Archive"
 msgstr ""
 
-#: liveblog.php:1682
-msgid "Archives the liveblog on this post. Visitors still see the liveblog entries, but posting tools are hidden."
+#: liveblog.php:1690
+msgid "Archives the liveblog on this post. Visitors still see its entries, but posting tools are hidden."
 msgstr ""
 
 #. translators: %s: optional link to view the liveblog archive
-#: liveblog.php:1685
+#: liveblog.php:1693
 #, php-format
 msgid "There is an <strong>archived</strong> liveblog on this post.%s"
 msgstr ""
 
-#: liveblog.php:1693
+#: liveblog.php:1701
+msgctxt "turn off the liveblog"
 msgid "Disable"
 msgstr ""
 
-#: liveblog.php:1694
-msgid "Removes liveblog from this post. Existing entries are kept as comments."
+#: liveblog.php:1702
+msgid "Removes the liveblog from this post. Its entries are kept, and come back if you enable it again."
 msgstr ""
 
-#: liveblog.php:1704
+#: liveblog.php:1712
 msgid "This is a normal WordPress post, without a liveblog."
 msgstr ""
 
-#: liveblog.php:1708
+#: liveblog.php:1716
 msgid "Settings have been successfully updated."
 msgstr ""
 
 #. translators: 1: post ID.
-#: liveblog.php:1734
+#: liveblog.php:1742
 #, php-format
 msgid "The post is a revision: %s"
 msgstr ""
 
 #. translators: 1: post ID.
-#: liveblog.php:1738
+#: liveblog.php:1746
 #, php-format
 msgid "Non-existing post ID: %s"
 msgstr ""
 
-#: liveblog.php:1861
+#: liveblog.php:1869
 msgid "Liveblog (archived)"
 msgstr ""
 
-#: liveblog.php:1892
+#: liveblog.php:1900
 msgid "Filter liveblogs"
 msgstr ""
 
-#: liveblog.php:1893
+#: liveblog.php:1901
 msgid "Any liveblogs"
 msgstr ""
 
-#: liveblog.php:1894
+#: liveblog.php:1902
 msgid "Enabled liveblogs"
 msgstr ""
 
-#: liveblog.php:1895
+#: liveblog.php:1903
 msgid "Archived liveblogs"
 msgstr ""
 
-#: liveblog.php:1896
+#: liveblog.php:1904
 msgid "No liveblogs"
 msgstr ""
 
-#: liveblog.php:1969
-#: liveblog.php:2004
-msgid "Cheatin', uh?"
-msgstr ""
-
-#: liveblog.php:2016
+#: liveblog.php:2024
 msgid "Sorry, we could not authenticate you."
 msgstr ""
 
+#: templates/amp/entry.php:68
+msgid "View in feed"
+msgstr ""
+
 #: templates/amp/feed.php:34
-msgid "You have updates"
+msgid "Show new entries"
+msgstr ""
+
+#: templates/amp/pagination.php:10
+msgid "Liveblog pages"
 msgstr ""
 
 #: templates/amp/pagination.php:15
-#: build/app.js:1
+#: build/app.js:2
 #: src/react/containers/PaginationContainer.js:35
+msgctxt "pagination"
 msgid "First"
 msgstr ""
 
 #: templates/amp/pagination.php:16
-#: build/app.js:1
+#: build/app.js:2
 #: src/react/containers/PaginationContainer.js:46
-msgid "Prev"
+msgctxt "pagination"
+msgid "Previous"
 msgstr ""
 
-#: templates/amp/pagination.php:23
-#: build/app.js:1
-#: src/react/containers/PaginationContainer.js:62
+#. translators: 1: current page number, 2: total number of pages
+#: templates/amp/pagination.php:25
+#: build/app.js:3
+#: src/react/containers/PaginationContainer.js:52
+#, js-format,php-format
+msgid "%1$d of %2$d"
+msgstr ""
+
+#: templates/amp/pagination.php:34
+#: build/app.js:3
+#: src/react/containers/PaginationContainer.js:67
+msgctxt "pagination"
 msgid "Next"
 msgstr ""
 
-#: templates/amp/pagination.php:24
-#: build/app.js:1
-#: src/react/containers/PaginationContainer.js:73
+#: templates/amp/pagination.php:35
+#: build/app.js:3
+#: src/react/containers/PaginationContainer.js:78
+msgctxt "pagination"
 msgid "Last"
 msgstr ""
 
 #. translators: 1: plugin name, 2: plugins page URL
 #: templates/lazyload-notice.php:15
 #, php-format
-msgid "Please <a href=\"%2$s\">deactivate the %1$s plugin</a> as Liveblog itself comes now with built-in lazyloading."
+msgid "<a href=\"%2$s\">Deactivate the %1$s plugin</a>. Liveblog now has lazy loading built in."
 msgstr ""
 
-#: templates/liveblog-form.php:17
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:327
-#: build/163.bundle.js:500
-msgid "Preview"
+#. translators: 1: entry date, 2: entry time
+#: templates/liveblog-key-single-timeline.php:16
+#: build/app.js:2
+#: src/react/utils/utils.js:235
+#, js-format,php-format
+msgctxt "entry date and time"
+msgid "%1$s - %2$s"
 msgstr ""
 
-#: templates/liveblog-form.php:21
-#: templates/liveblog-form.php:38
-msgid "Remember: keep it short! To insert an image, drag and drop it here."
-msgstr ""
-
-#: templates/liveblog-form.php:25
-msgid "Edit HTML"
-msgstr ""
-
-#: templates/liveblog-form.php:29
-msgid "Bold (Ctrl/Cmd + B)"
-msgstr ""
-
-#: templates/liveblog-form.php:29
-msgid "Bold"
-msgstr ""
-
-#: templates/liveblog-form.php:30
-msgid "Italics (Ctrl/Cmd + I)"
-msgstr ""
-
-#: templates/liveblog-form.php:30
-msgid "Italics"
-msgstr ""
-
-#: templates/liveblog-form.php:31
-msgid "Underline (Ctrl/Cmd + U)"
-msgstr ""
-
-#: templates/liveblog-form.php:31
-msgid "Underline"
-msgstr ""
-
-#: templates/liveblog-form.php:32
-msgid "Strike-through (Ctrl/Cmd + S)"
-msgstr ""
-
-#: templates/liveblog-form.php:32
-msgid "Strike-through"
-msgstr ""
-
-#: templates/liveblog-form.php:33
-msgid "Link (Ctrl/Cmd + K)"
-msgstr ""
-
-#: templates/liveblog-form.php:33
-msgid "Link"
-msgstr ""
-
-#: templates/liveblog-form.php:34
-msgid "Unlink (Ctrl/Cmd + L)"
-msgstr ""
-
-#: templates/liveblog-form.php:34
-msgid "Unlink"
-msgstr ""
-
-#: templates/liveblog-form.php:35
-msgid "Remove formatting (Ctrl/Cmd + \\)"
-msgstr ""
-
-#: templates/liveblog-form.php:35
-msgid "Remove formatting"
-msgstr ""
-
-#: templates/liveblog-form.php:45
-#: build/390.bundle.js:1
-#: build/app.js:1
-#: src/react/components/DeleteConfirmation.js:13
-#: src/react/Editor/ImageCropModal.js:188
-#: src/react/Editor/LexicalEditor.js:1045
-#: build/390.bundle.js:188
-#: build/390.bundle.js:1390
-msgid "Cancel"
-msgstr ""
-
-#: templates/liveblog-form.php:46
-#: templates/liveblog-single-entry.php:20
-#: build/app.js:1
-#: src/react/containers/EntryContainer.js:88
-msgid "Delete"
-msgstr ""
-
-#: templates/liveblog-single-entry.php:20
-#: build/app.js:1
-#: src/react/containers/EntryContainer.js:81
-msgid "Edit"
-msgstr ""
-
-#. translators: 1: version, 2: update url, 3: deactivate url.
+#. translators: 1: current WordPress version, 2: minimum WordPress version, 3: update URL, 4: plugins page URL.
 #: templates/old-wp-notice.php:13
 #, php-format
-msgid "Your current WordPress is version %1$s, which is too old to run the liveblog plugin. The minimum required version is %2$s. Please, either <a href=\"%3$s\">update WordPress</a>, or <a href=\"%4$s\">deactivate the liveblog plugin</a>."
+msgid "Your current WordPress is version %1$s, which is too old to run the Liveblog plugin. The minimum required version is %2$s. <a href=\"%3$s\">Update WordPress</a>, or <a href=\"%4$s\">deactivate the Liveblog plugin</a>."
 msgstr ""
 
 #: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:167
-#: build/163.bundle.js:340
+#: build/163.bundle.js:207
+#: src/react/containers/EditorContainer.js:34
+msgid "Use Up and Down to choose options, press Enter to select the currently focused option, press Escape to exit the menu, press Tab to select the option and exit the menu."
+msgstr ""
+
+#: build/163.bundle.js:1
+#: build/163.bundle.js:211
+#: src/react/containers/EditorContainer.js:38
+msgid "Use Up and Down to choose options, press Enter to select the currently focused option, press Escape to exit the menu."
+msgstr ""
+
+#. translators: %s: name of the field
+#: build/163.bundle.js:2
+#: build/163.bundle.js:219
+#: src/react/containers/EditorContainer.js:46
+#, js-format
+msgid "%s is focused, type to refine list, press Down to open the menu, press Left to focus selected values."
+msgstr ""
+
+#: build/163.bundle.js:2
+#: build/163.bundle.js:227
+#: src/react/containers/EditorContainer.js:54
+msgid "Use Left and Right to toggle between focused values, press Backspace to remove the currently focused value."
+msgstr ""
+
+#. translators: %s: author name
+#: build/163.bundle.js:4
+#: build/163.bundle.js:241
+#: src/react/containers/EditorContainer.js:68
+#, js-format
+msgid "%s, deselected."
+msgstr ""
+
+#: build/163.bundle.js:4
+#: build/163.bundle.js:243
+#: src/react/containers/EditorContainer.js:70
+msgid "All selected options have been cleared."
+msgstr ""
+
+#. translators: %s: author name
+#: build/163.bundle.js:5
+#: build/163.bundle.js:252
+#: src/react/containers/EditorContainer.js:79
+#, js-format
+msgid "%s is disabled. Select another option."
+msgstr ""
+
+#. translators: %s: one or more author names, separated by commas
+#: build/163.bundle.js:6
+#: build/163.bundle.js:261
+#: src/react/containers/EditorContainer.js:88
+#, js-format
+msgid "%s, selected."
+msgstr ""
+
+#. translators: 1: author name, 2: position in the list, 3: number of items in the list
+#: build/163.bundle.js:7
+#: build/163.bundle.js:288
+#: src/react/containers/EditorContainer.js:115
+#, js-format
+msgid "%1$s focused, %2$d of %3$d."
+msgstr ""
+
+#. translators: 1: author name, 2: position in the list, 3: number of items in the list
+#: build/163.bundle.js:8
+#: build/163.bundle.js:298
+#: src/react/containers/EditorContainer.js:125
+#, js-format
+msgid "%1$s, disabled, %2$d of %3$d."
+msgstr ""
+
+#. translators: 1: author name, 2: position in the list, 3: number of items in the list
+#: build/163.bundle.js:9
+#: build/163.bundle.js:305
+#: src/react/containers/EditorContainer.js:132
+#, js-format
+msgid "%1$s, %2$d of %3$d."
+msgstr ""
+
+#. translators: 1: number of results, such as "3 results available", 2: search term
+#: build/163.bundle.js:10
+#: build/163.bundle.js:315
+#: src/react/containers/EditorContainer.js:142
+#, js-format
+msgid "%1$s for search term %2$s."
+msgstr ""
+
+#. translators: %s: author name
+#: build/163.bundle.js:11
+#: build/163.bundle.js:334
+#: src/react/containers/EditorContainer.js:161
+#, js-format
+msgid "Remove %s"
+msgstr ""
+
+#: build/163.bundle.js:11
+#: build/163.bundle.js:484
+#: src/react/containers/EditorContainer.js:311
 msgid "Type to search for more authors…"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:301
-#: build/163.bundle.js:474
-msgid "Add New Entry"
+#: build/163.bundle.js:11
+#: build/163.bundle.js:618
+#: src/react/containers/EditorContainer.js:445
+msgid "Add new entry"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:311
-#: build/163.bundle.js:484
+#: build/163.bundle.js:11
+#: build/163.bundle.js:628
+#: src/react/containers/EditorContainer.js:455
+msgctxt "editor mode"
 msgid "Visual"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:319
-#: build/163.bundle.js:492
+#: build/163.bundle.js:11
+#: build/163.bundle.js:636
+#: src/react/containers/EditorContainer.js:463
+msgctxt "editor mode"
 msgid "Text"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: build/app.js:1
-#: src/react/containers/EditorContainer.js:341
-#: src/react/containers/EntryContainer.js:166
-#: build/163.bundle.js:514
+#: build/163.bundle.js:11
+#: build/163.bundle.js:644
+#: src/react/containers/EditorContainer.js:471
+msgctxt "editor mode"
+msgid "Preview"
+msgstr ""
+
+#: build/163.bundle.js:11
+#: build/163.bundle.js:658
+#: build/app.js:2
+#: build/app.js:4
+#: src/react/containers/AppContainer.js:45
+#: src/react/containers/EditorContainer.js:485
+#: src/react/containers/EntryContainer.js:161
 msgid "Loading editor…"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:373
-#: build/163.bundle.js:546
+#: build/163.bundle.js:11
+#: build/163.bundle.js:690
+#: src/react/containers/EditorContainer.js:517
 msgid "Authors:"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:377
-#: build/163.bundle.js:550
+#: build/163.bundle.js:11
+#: build/163.bundle.js:694
+#: src/react/containers/EditorContainer.js:521
 msgid "Entry authors"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:391
-#: build/163.bundle.js:564
-msgid "No authors matched"
+#: build/163.bundle.js:11
+#: build/163.bundle.js:705
+#: src/react/containers/EditorContainer.js:532
+msgid "Select authors…"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:392
-#: build/163.bundle.js:565
+#: build/163.bundle.js:11
+#: build/163.bundle.js:12
+#: build/163.bundle.js:707
+#: build/163.bundle.js:730
+#: src/react/containers/EditorContainer.js:534
+#: src/react/containers/EditorContainer.js:557
 msgid "Loading authors…"
 msgstr ""
 
-#: build/163.bundle.js:1
-#: src/react/containers/EditorContainer.js:401
-#: build/163.bundle.js:574
-msgid "Publish New Entry"
+#. translators: %d: number of matching authors
+#: build/163.bundle.js:12
+#: build/163.bundle.js:713
+#: src/react/containers/EditorContainer.js:540
+#, js-format
+msgid "%d result available"
+msgid_plural "%d results available"
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/163.bundle.js:12
+#: build/163.bundle.js:729
+#: src/react/containers/EditorContainer.js:556
+msgid "No authors matched"
+msgstr ""
+
+#: build/163.bundle.js:12
+#: build/163.bundle.js:738
+#: src/react/containers/EditorContainer.js:565
+msgid "Update entry"
+msgstr ""
+
+#: build/163.bundle.js:12
+#: build/163.bundle.js:739
+#: src/react/containers/EditorContainer.js:566
+msgid "Publish entry"
 msgstr ""
 
 #: build/390.bundle.js:1
-#: src/react/Editor/ImageCropModal.js:146
 #: build/390.bundle.js:146
-msgid "Crop Image"
+#: src/react/Editor/ImageCropModal.js:146
+msgid "Crop image"
 msgstr ""
 
 #: build/390.bundle.js:1
-#: src/react/Editor/ImageCropModal.js:152
 #: build/390.bundle.js:152
+#: src/react/Editor/ImageCropModal.js:152
 msgid "Close"
 msgstr ""
 
 #: build/390.bundle.js:1
-#: src/react/Editor/ImageCropModal.js:169
 #: build/390.bundle.js:169
+#: src/react/Editor/ImageCropModal.js:169
 msgid "Crop preview"
 msgstr ""
 
 #: build/390.bundle.js:1
-#: src/react/Editor/ImageCropModal.js:174
 #: build/390.bundle.js:174
+#: src/react/Editor/ImageCropModal.js:174
 msgid "Drag to select the area you want to keep. Click Apply to use the full image without cropping."
 msgstr ""
 
 #: build/390.bundle.js:1
-#: src/react/Editor/ImageCropModal.js:197
+#: build/390.bundle.js:188
+#: build/390.bundle.js:1509
+#: build/app.js:2
+#: src/react/components/DeleteConfirmation.js:13
+#: src/react/Editor/ImageCropModal.js:188
+#: src/react/Editor/LexicalEditor.js:1164
+msgid "Cancel"
+msgstr ""
+
+#: build/390.bundle.js:1
 #: build/390.bundle.js:197
+#: src/react/Editor/ImageCropModal.js:197
 msgid "Processing…"
 msgstr ""
 
 #: build/390.bundle.js:1
-#: src/react/Editor/ImageCropModal.js:198
 #: build/390.bundle.js:198
+#: src/react/Editor/ImageCropModal.js:198
+msgctxt "crop image"
 msgid "Apply"
 msgstr ""
 
 #: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1037
-#: build/390.bundle.js:1382
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1501
+#: build/390.bundle.js:1809
+#: src/react/Editor/LexicalEditor.js:1156
+#: src/react/Editor/LexicalEditor.js:1464
 msgid "Add link"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1288
-#: build/390.bundle.js:1633
-msgid "Bold (Ctrl+B)"
+#. translators: %s: keyboard shortcut
+#: build/390.bundle.js:2
+#: build/390.bundle.js:1754
+#: src/react/Editor/LexicalEditor.js:1409
+#, js-format
+msgid "Bold (%s)"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1295
-#: build/390.bundle.js:1640
-msgid "Italic (Ctrl+I)"
+#. translators: %s: keyboard shortcut
+#: build/390.bundle.js:3
+#: build/390.bundle.js:1765
+#: src/react/Editor/LexicalEditor.js:1420
+#, js-format
+msgid "Italic (%s)"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1302
-#: build/390.bundle.js:1647
-msgid "Underline (Ctrl+U)"
+#. translators: %s: keyboard shortcut
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1776
+#: src/react/Editor/LexicalEditor.js:1431
+#, js-format
+msgid "Underline (%s)"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1309
-#: build/390.bundle.js:1654
-msgid "Ordered List"
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1785
+#: src/react/Editor/LexicalEditor.js:1440
+msgid "Ordered list"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1316
-#: build/390.bundle.js:1661
-msgid "Unordered List"
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1792
+#: src/react/Editor/LexicalEditor.js:1447
+msgid "Unordered list"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1323
-#: build/390.bundle.js:1668
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1799
+#: src/react/Editor/LexicalEditor.js:1454
 msgid "Blockquote"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1333
-#: build/390.bundle.js:1678
-msgid "Add Link"
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1825
+#: src/react/Editor/LexicalEditor.js:1480
+msgid "Remove link"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1349
-#: build/390.bundle.js:1694
-msgid "Remove Link"
-msgstr ""
-
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1359
-#: build/390.bundle.js:1704
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1835
+#: src/react/Editor/LexicalEditor.js:1490
 msgid "Uploading…"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1360
-#: build/390.bundle.js:1705
-msgid "Insert Image"
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1836
+#: src/react/Editor/LexicalEditor.js:1491
+msgid "Insert image"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1436
-#: build/390.bundle.js:1781
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1912
+#: src/react/Editor/LexicalEditor.js:1567
 msgid "Liveblog entry content"
 msgstr ""
 
-#: build/390.bundle.js:1
-#: src/react/Editor/LexicalEditor.js:1444
-#: build/390.bundle.js:1789
+#: build/390.bundle.js:4
+#: build/390.bundle.js:1920
+#: src/react/Editor/LexicalEditor.js:1575
 msgid "Start writing your liveblog entry…"
 msgstr ""
 
-#: build/app.js:1
+#. translators: 1: HTTP status code, 2: error message
+#: build/admin.js:2
+#: build/admin.js:87
+#: src/admin/errorMessage.js:19
+#, js-format
+msgid "Error %1$d: %2$s"
+msgstr ""
+
+#. translators: %s: error message
+#: build/admin.js:3
+#: build/admin.js:95
+#: src/admin/errorMessage.js:27
+#, js-format
+msgid "Error: %s"
+msgstr ""
+
+#: build/app.js:2
 #: src/react/components/DeleteConfirmation.js:19
 msgid "Confirm"
 msgstr ""
 
-#: build/app.js:1
+#: build/app.js:2
 #: src/react/containers/EntryContainer.js:74
-msgid "Close Editor"
+msgid "Close editor"
 msgstr ""
 
-#: build/app.js:1
-#: src/react/containers/EntryContainer.js:128
-#: src/react/containers/EventsContainer.js:26
+#: build/app.js:2
+#: src/react/containers/EntryContainer.js:81
+msgid "Edit"
+msgstr ""
+
+#: build/app.js:2
+#: src/react/containers/EntryContainer.js:88
+msgid "Delete"
+msgstr ""
+
+#: build/app.js:2
+#: src/react/containers/EntryContainer.js:123
 msgid "Are you sure you want to delete this entry?"
 msgstr ""
 
-#: build/app.js:1
+#: build/app.js:2
+#: src/react/components/Entries.js:11
+msgid "There are no entries on this page."
+msgstr ""
+
+#: build/app.js:3
 #: src/react/components/Event.js:25
 msgid "Remove key event"
 msgstr ""
 
-#: build/app.js:1
-#: src/react/containers/EventsContainer.js:83
+#: build/app.js:3
+#: src/react/containers/EventsContainer.js:69
 msgid "Are you sure you want to remove this entry as a key event?"
 msgstr ""
+
+#. translators: %d: number of new entries.
+#: build/app.js:4
+#: src/react/components/UpdateButton.js:18
+#, js-format
+msgid "%d new entry available"
+msgid_plural "%d new entries available"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of entries in the liveblog
+#: build/app.js:5
+#: src/react/containers/AppContainer.js:59
+#, js-format
+msgid "%d entry"
+msgid_plural "%d entries"
+msgstr[0] ""
+msgstr[1] ""
