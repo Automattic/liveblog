@@ -605,8 +605,6 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 				wp_safe_redirect( get_permalink() );
 				exit();
 			}
-			wp_cache_delete( self::KEY . '_entries_asc_' . self::$post_id, 'liveblog' );
-
 			$suffix_to_method = array(
 				'\d+/\d+'  => 'ajax_entries_between',
 				'crud'     => 'ajax_crud_entry',

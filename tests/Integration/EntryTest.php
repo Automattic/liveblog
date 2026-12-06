@@ -548,6 +548,51 @@ final class EntryTest extends TestCase {
 	}
 
 	/**
+	 * A read that rebuilds the entries cache while an update is in progress
+	 * must not leave the cache holding the original entry's old content.
+	 */
+	public function test_update_clears_entries_cache_rebuilt_mid_write(): void {
+		$entry = $this->insert_entry();
+		$key   = 'liveblog_entries_asc_' . $entry->get_post_id();
+
+		$rebuild = static function () use ( $entry ) {
+			( new WPCOM_Liveblog_Entry_Query( $entry->get_post_id(), 'liveblog' ) )->get_all_entries_asc();
+		};
+		add_action( 'liveblog_update_entry', $rebuild );
+
+		WPCOM_Liveblog_Entry::update(
+			$this->build_entry_args(
+				array(
+					'entry_id' => $entry->get_id(),
+					'content'  => 'updated',
+				)
+			)
+		);
+		remove_action( 'liveblog_update_entry', $rebuild );
+
+		$this->assertFalse( wp_cache_get( $key, 'liveblog' ) );
+	}
+
+	/**
+	 * A read that rebuilds the entries cache while a delete is in progress
+	 * must not leave the deleted entry in the cache.
+	 */
+	public function test_delete_clears_entries_cache_rebuilt_mid_write(): void {
+		$entry = $this->insert_entry();
+		$key   = 'liveblog_entries_asc_' . $entry->get_post_id();
+
+		$rebuild = static function () use ( $entry ) {
+			( new WPCOM_Liveblog_Entry_Query( $entry->get_post_id(), 'liveblog' ) )->get_all_entries_asc();
+		};
+		add_action( 'liveblog_delete_entry', $rebuild );
+
+		WPCOM_Liveblog_Entry::delete( $this->build_entry_args( array( 'entry_id' => $entry->get_id() ) ) );
+		remove_action( 'liveblog_delete_entry', $rebuild );
+
+		$this->assertFalse( wp_cache_get( $key, 'liveblog' ) );
+	}
+
+	/**
 	 * Insert a liveblog entry.
 	 *
 	 * @param array $args Arguments for entry.
