@@ -167,7 +167,7 @@ public static function filter( $class_prefix ) {
 
 ## Restricting shortcodes in entries
 
-You can exclude shortcodes from being used within the content of a live entry. Restricted shortcodes are replaced when an entry is saved. Since 1.13.1 they're also blocked when an entry is displayed, so entries saved earlier can't run them either. By default the built-in `[liveblog_key_events]` shortcode is excluded. Add others from your theme's `functions.php`:
+You can exclude shortcodes from being used within the content of a live entry. Restricted shortcodes are replaced when an entry is saved. Since 1.14.0 they're also blocked when an entry is displayed, so entries saved earlier can't run them either. By default the built-in `[liveblog_key_events]` shortcode is excluded. Add others from your theme's `functions.php`:
 
 ```php
 function liveblog_entry_add_restricted_shortcodes() {
@@ -193,7 +193,7 @@ Given the example above, an editor adding any of these forms:
 [my-shortcode arg="20"][/my-shortcode]
 ```
 
-would see `This Text Will Be Inserted Instead Of The Shortcode!` rendered on the live entry. On AMP pages, since 1.13.1, a restricted shortcode left in an entry shows as plain text instead of the replacement.
+would see `This Text Will Be Inserted Instead Of The Shortcode!` rendered on the live entry. On AMP pages, since 1.14.0, a restricted shortcode left in an entry shows as plain text instead of the replacement.
 
 By default the built-in `[liveblog_key_events]` shortcode is replaced with an empty string, so it's removed.
 

@@ -786,7 +786,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		 * that change liveblog state can work through the whole list without
 		 * the results shifting under them.
 		 *
-		 * @since 1.13.1
+		 * @since 1.14.0
 		 *
 		 * @param array $meta_query A WP_Query meta query.
 		 * @return int[] Post IDs, oldest first.

@@ -26,7 +26,7 @@ Most hooks run during a request, so a callback added from a plugin or a theme's 
 
 * **While Liveblog's main file loads.** `WPCOM_Liveblog::load()` runs as soon as `liveblog.php` is included, and it applies `liveblog_features`, `liveblog_{$feature}_prefixes`, `liveblog_{$feature}_regex`, the four class prefix filters, the four `*_revert_regex` filters, `liveblog_active_emojis`, `liveblog_cdn_emojis` and `liveblog_embed_sdks` there and then. Callbacks for these must be added before Liveblog loads: from an mu-plugin, or before the code that loads Liveblog. A theme's `functions.php` or a plugin that loads after Liveblog is too late.
 * **On `after_setup_theme` (priority 10).** `liveblog_active_commands`.
-* **When the front-end settings are built.** Since 1.13.1, `liveblog_extend_autocomplete`, the four `*_config` filters and `liveblog_emoji_map` are applied the first time the autocomplete config is needed, on `wp_enqueue_scripts` for a liveblog post. Before 1.13.1 they were applied while the main file loaded. `liveblog_emoji_map` is also applied each time an entry with an emoji is saved.
+* **When the front-end settings are built.** Since 1.14.0, `liveblog_extend_autocomplete`, the four `*_config` filters and `liveblog_emoji_map` are applied the first time the autocomplete config is needed, on `wp_enqueue_scripts` for a liveblog post. Before 1.14.0 they were applied while the main file loaded. `liveblog_emoji_map` is also applied each time an entry with an emoji is saved.
 * **On `init` (priority 10).** `liveblog_supported_post_types`, `liveblog_auto_archive_days` and `after_liveblog_init`.
 * **On `init` (priority 11).** `liveblog_key_templates` and `liveblog_key_formats`.
 
@@ -274,8 +274,8 @@ Shortcodes that can't be used in entries. Keys are shortcode tags; values are th
 The list is applied in three places:
 
 * **On save and preview.** Matching shortcodes are replaced with their value before the entry is stored, and again after kses. This runs on `liveblog_before_insert_entry`, `liveblog_before_update_entry` and `liveblog_before_preview_entry`.
-* **On render.** Since 1.13.1, a restricted tag that survives in stored content returns its replacement value instead of running, via `pre_do_shortcode_tag` in `WPCOM_Liveblog_Entry::render_content()`. Shortcodes only run there when [`liveblog_entry_enable_embeds`](#liveblog_entry_enable_embeds) is `true`.
-* **On AMP pages.** Since 1.13.1, restricted tags are escaped, so they show as text instead of running. The replacement value is not used on AMP.
+* **On render.** Since 1.14.0, a restricted tag that survives in stored content returns its replacement value instead of running, via `pre_do_shortcode_tag` in `WPCOM_Liveblog_Entry::render_content()`. Shortcodes only run there when [`liveblog_entry_enable_embeds`](#liveblog_entry_enable_embeds) is `true`.
+* **On AMP pages.** Since 1.14.0, restricted tags are escaped, so they show as text instead of running. The replacement value is not used on AMP.
 
 The filter runs several times per request, and the save-time result is stored back on `WPCOM_Liveblog_Entry::$restricted_shortcodes` and passed to the next call. Keep callbacks idempotent: set keys rather than appending to values. See [Restricting shortcodes in entries](customization.md#restricting-shortcodes-in-entries).
 
@@ -472,7 +472,7 @@ Fires after a new entry containing the command `$type` is saved. It runs from `l
 * **Parameters:** `string $content` (the saved content), `int $entry_id`, `int $post_id`
 * **File:** `classes/class-wpcom-liveblog-entry-extend-feature-commands.php`
 
-Before 1.13.1 the command name was read back with `ltrim()`, which strips any of the characters in the class prefix rather than the prefix itself. With the default `type-` prefix, a command whose name started with `t`, `y`, `p`, `e` or `-` lost those letters: `/photo` fired `liveblog_command_hoto_after`. Since 1.13.1 the full name is used, and the old name still fires through `do_action_deprecated()` when it differs, so existing callbacks keep working with a deprecation notice. `key` was never affected.
+Before 1.14.0 the command name was read back with `ltrim()`, which strips any of the characters in the class prefix rather than the prefix itself. With the default `type-` prefix, a command whose name started with `t`, `y`, `p`, `e` or `-` lost those letters: `/photo` fired `liveblog_command_hoto_after`. Since 1.14.0 the full name is used, and the old name still fires through `do_action_deprecated()` when it differs, so existing callbacks keep working with a deprecation notice. `key` was never affected.
 
 ### `liveblog_command_class`
 
@@ -485,7 +485,7 @@ The class prefix for commands. Applied while the plugin loads, and again when th
 
 ### `liveblog_command_config`
 
-The command autocomplete config. Its `data` key is the list of commands from [`liveblog_active_commands`](#liveblog_active_commands). Before 1.13.1 the config was built while the plugin loaded, before that filter was applied, so `data` was always empty and typing `/` suggested nothing.
+The command autocomplete config. Its `data` key is the list of commands from [`liveblog_active_commands`](#liveblog_active_commands). Before 1.14.0 the config was built while the plugin loaded, before that filter was applied, so `data` was always empty and typing `/` suggested nothing.
 
 * **Type:** filter
 * **Parameters:** `array $config`, with the keys `trigger`, `data`, `displayKey`, `regex`, `replacement`, `replaceText`, `name` and `template`
@@ -653,7 +653,7 @@ Meant to turn lazy loading on or off. Nothing calls the method that applies it, 
 
 How often, in seconds, the front end polls for new entries. Sent in the front-end settings and in each time-range response.
 
-On AMP pages the value is converted to milliseconds and raised to amp-live-list's 15 second minimum if it's lower. Before 1.13.1 it was compared with the 15,000 millisecond minimum without converting it, so AMP always polled every 15 seconds.
+On AMP pages the value is converted to milliseconds and raised to amp-live-list's 15 second minimum if it's lower. Before 1.14.0 it was compared with the 15,000 millisecond minimum without converting it, so AMP always polled every 15 seconds.
 
 * **Type:** filter
 * **Parameters:** `int $seconds`

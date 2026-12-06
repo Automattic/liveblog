@@ -373,7 +373,7 @@ class WPCOM_Liveblog_AMP {
 	 * The liveblog refresh interval is in seconds, while amp-live-list takes
 	 * milliseconds and requires at least 15 seconds.
 	 *
-	 * @since 1.13.1
+	 * @since 1.14.0
 	 *
 	 * @return int The poll interval in milliseconds.
 	 */

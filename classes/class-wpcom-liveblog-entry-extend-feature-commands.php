@@ -249,13 +249,13 @@ class WPCOM_Liveblog_Entry_Extend_Feature_Commands extends WPCOM_Liveblog_Entry_
 			// content for the current type.
 			do_action( "liveblog_command_{$type}_after", $content, $id, $post_id );
 
-			// Before 1.13.1 the prefix was stripped with ltrim(), which also
+			// Before 1.14.0 the prefix was stripped with ltrim(), which also
 			// removed any of its characters from the start of the command, so
 			// /photo fired liveblog_command_hoto_after. Keep firing that name
 			// for callbacks written against it.
 			$legacy_type = ltrim( $match, $this->class_prefix_local );
 			if ( $legacy_type !== $type ) {
-				do_action_deprecated( "liveblog_command_{$legacy_type}_after", array( $content, $id, $post_id ), '1.13.1', "liveblog_command_{$type}_after" ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Legacy name of the liveblog_command_{type}_after action.
+				do_action_deprecated( "liveblog_command_{$legacy_type}_after", array( $content, $id, $post_id ), '1.14.0', "liveblog_command_{$type}_after" ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Legacy name of the liveblog_command_{type}_after action.
 			}
 		}
 	}
