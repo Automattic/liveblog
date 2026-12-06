@@ -491,6 +491,10 @@ class WPCOM_Liveblog_Entry {
 		);
 		remove_filter( 'pre_comment_content', $filter_content, PHP_INT_MAX );
 
+		// The original entry changed after insert_comment() cleared the cache,
+		// so clear it again in case a read rebuilt it in between.
+		wp_cache_delete( 'liveblog_entries_asc_' . $args['post_id'], 'liveblog' );
+
 		$entry = self::from_comment( $comment );
 		return $entry;
 	}
@@ -539,6 +543,11 @@ class WPCOM_Liveblog_Entry {
 		}
 
 		wp_delete_comment( $args['entry_id'] );
+
+		// Entries were removed after insert_comment() cleared the cache, so
+		// clear it again in case a read rebuilt it in between.
+		wp_cache_delete( 'liveblog_entries_asc_' . $args['post_id'], 'liveblog' );
+
 		$entry = self::from_comment( $comment );
 		return $entry;
 	}
