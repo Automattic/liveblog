@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Automattic\Liveblog\Tests\Integration;
 
 use Yoast\WPTestUtils\WPIntegration\TestCase;
+use WPCOM_Liveblog_Entry_Extend;
 use WPCOM_Liveblog_Entry_Extend_Feature_Commands;
 
 /**
@@ -42,6 +43,25 @@ final class ExtendFeatureCommandsTest extends TestCase {
 		$this->assertTrue( is_array( $test ) );
 		$this->assertArrayHasKey( 'testCase', $test[0] );
 		$this->assertTrue( true === $test[0]['testCase'] );
+	}
+
+	/**
+	 * The editor's autocomplete config must list the active commands. Commands
+	 * are added on `after_setup_theme`, after the plugin loads, so a config
+	 * built at load time always had an empty command list.
+	 */
+	public function test_autocomplete_config_lists_active_commands(): void {
+		$commands = array_values(
+			array_filter(
+				WPCOM_Liveblog_Entry_Extend::get_autocomplete( self::factory()->post->create() ),
+				static function ( $config ) {
+					return isset( $config['trigger'] ) && '/' === $config['trigger'];
+				}
+			)
+		);
+
+		$this->assertCount( 1, $commands );
+		$this->assertContains( 'key', $commands[0]['data'] );
 	}
 
 	/**

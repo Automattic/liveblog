@@ -86,10 +86,6 @@ class WPCOM_Liveblog_Entry_Extend {
 			// own setup that it is required to complete.
 			$feature->load();
 		}
-
-		// Allow external sources to build the autocomplete config that is
-		// used by the frontend javascript for autocomplete matching.
-		self::$autocomplete = apply_filters( 'liveblog_extend_autocomplete', self::$autocomplete );
 	}
 
 	/**
@@ -117,6 +113,13 @@ class WPCOM_Liveblog_Entry_Extend {
 	 * @return array
 	 */
 	public static function get_autocomplete( $post_id = null ) {
+		// Build the config on first use rather than at plugin load, so it
+		// includes commands added on `after_setup_theme`. External sources
+		// can add to it through this filter.
+		if ( empty( self::$autocomplete ) ) {
+			self::$autocomplete = apply_filters( 'liveblog_extend_autocomplete', array() );
+		}
+
 		$autocomplete = self::$autocomplete;
 
 		$post_id = $post_id ? (int) $post_id : (int) get_the_ID();
