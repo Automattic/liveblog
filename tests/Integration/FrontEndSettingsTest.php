@@ -25,6 +25,14 @@ final class FrontEndSettingsTest extends TestCase {
 	private $asset_file;
 
 	/**
+	 * Clear any post context an earlier test left in the plugin's static state.
+	 */
+	public function set_up(): void {
+		parent::set_up();
+		WPCOM_Liveblog::$post_id = null;
+	}
+
+	/**
 	 * Reset the scripts registry and the plugin's static post context.
 	 */
 	public function tear_down(): void {
