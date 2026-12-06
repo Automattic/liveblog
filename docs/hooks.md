@@ -136,15 +136,6 @@ The debounce time, in milliseconds, for the author list. It is passed to the fro
 * **Since:** 1.9.2
 * **File:** `liveblog.php`
 
-### `liveblog_rich_text_editing_allowed`
-
-Whether rich text editing is offered in the legacy entry form. It is only applied in `templates/liveblog-form.php`, which the plugin no longer loads, so it has no effect.
-
-* **Type:** filter
-* **Parameters:** `bool $allowed`
-* **Default:** `true`
-* **File:** `templates/liveblog-form.php`
-
 ## Entries lifecycle
 
 Each entry is a comment. An update or a delete inserts a new comment that replaces the original, so the comment ID passed to the actions below is the ID of that new comment. See [Hooking into entries](entry-hooks.md) for examples.
@@ -872,7 +863,7 @@ The key that lets a browser receive a post's entries from the Socket.IO server.
 The settings passed to the WebSocket client script as `liveblog_socketio_settings`.
 
 * **Type:** filter
-* **Parameters:** `array $settings`, with the keys `url`, `post_key` and `unable_to_connect`
+* **Parameters:** `array $settings`, with the keys `url` and `post_key`
 * **File:** `classes/class-wpcom-liveblog-socketio.php`
 
 ## Schema metadata
