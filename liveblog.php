@@ -1367,6 +1367,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 
 			// Load client scripts.
 			wp_enqueue_script( self::KEY, plugins_url( 'build/app.js', __FILE__ ), $dependencies, $version, true );
+			wp_set_script_translations( self::KEY, 'liveblog' );
 
 			if ( self::is_liveblog_editable() ) {
 				self::add_default_plupload_settings();
