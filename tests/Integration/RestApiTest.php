@@ -15,6 +15,7 @@ use WP_Comment;
 use WP_REST_Request;
 use WPCOM_Liveblog;
 use WPCOM_Liveblog_Entry;
+use WPCOM_Liveblog_Entry_Extend;
 use WPCOM_Liveblog_Entry_Extend_Feature_Authors;
 use WPCOM_Liveblog_Entry_Extend_Feature_Hashtags;
 use WPCOM_Liveblog_Rest_Api;
@@ -689,6 +690,40 @@ final class RestApiTest extends TestCase {
 		$response = $this->server->dispatch( $request );
 
 		$this->assertEquals( 403, $response->get_status() );
+	}
+
+	/**
+	 * Integration test - With the hashtags feature off, the hashtags endpoint
+	 * isn't registered. It used to be registered anyway and returned a 500,
+	 * because its taxonomy doesn't exist without the feature.
+	 */
+	public function test_endpoint_get_hashtags_is_not_registered_when_feature_is_off(): void {
+		global $wp_rest_server, $wp_taxonomies;
+
+		$features = new \ReflectionProperty( WPCOM_Liveblog_Entry_Extend::class, 'features' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$features->setAccessible( true );
+		}
+		$original_features = $features->getValue();
+		$original_taxonomy = $wp_taxonomies['hashtags'];
+
+		$features->setValue( null, array_diff( $original_features, array( 'hashtags' ) ) );
+		unset( $wp_taxonomies['hashtags'] );
+
+		try {
+			$wp_rest_server = new SpyRestServer();
+			do_action( 'rest_api_init' );
+
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+			$post_id  = self::factory()->post->create();
+			$request  = new WP_REST_Request( 'GET', self::ENDPOINT_BASE . '/' . $post_id . '/hashtags/cool' );
+			$response = $wp_rest_server->dispatch( $request );
+
+			$this->assertSame( 404, $response->get_status() );
+		} finally {
+			$features->setValue( null, $original_features );
+			$wp_taxonomies['hashtags'] = $original_taxonomy;
+		}
 	}
 
 	/**

@@ -264,27 +264,31 @@ class WPCOM_Liveblog_Rest_Api {
 		 * Get a list of hashtags matching a search term.
 		 * Used to autocomplete previously used #hashtags.
 		 *
-		 * Post-scoped for the same reason as the authors route.
+		 * Post-scoped for the same reason as the authors route. Only registered
+		 * when the hashtags feature is on, since its taxonomy doesn't exist
+		 * otherwise.
 		 *
 		 * /<post_id>/hashtags/<term>
 		 */
-		register_rest_route(
-			self::$api_namespace,
-			'/(?P<post_id>\d+)/hashtags([/]*)(?P<term>.*)',
-			array(
-				'methods'             => WP_REST_Server::READABLE,
-				'callback'            => array( __CLASS__, 'get_hashtag_terms' ),
-				'permission_callback' => array( __CLASS__, 'can_edit_liveblog_entries' ),
-				'args'                => array(
-					'post_id' => array(
-						'required' => true,
+		if ( in_array( 'hashtags', WPCOM_Liveblog_Entry_Extend::get_enabled_features(), true ) ) {
+			register_rest_route(
+				self::$api_namespace,
+				'/(?P<post_id>\d+)/hashtags([/]*)(?P<term>.*)',
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( __CLASS__, 'get_hashtag_terms' ),
+					'permission_callback' => array( __CLASS__, 'can_edit_liveblog_entries' ),
+					'args'                => array(
+						'post_id' => array(
+							'required' => true,
+						),
+						'term'    => array(
+							'required' => false,
+						),
 					),
-					'term'    => array(
-						'required' => false,
-					),
-				),
-			)
-		);
+				)
+			);
+		}
 
 		/*
 		 * Save and retrieve Liveblog post state and meta-data
