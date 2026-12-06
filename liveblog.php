@@ -788,6 +788,44 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		}
 
 		/**
+		 * Get the IDs of every liveblog post matching a meta query.
+		 *
+		 * Covers every supported post type and fetches in pages, so callers
+		 * that change liveblog state can work through the whole list without
+		 * the results shifting under them.
+		 *
+		 * @since 1.13.1
+		 *
+		 * @param array $meta_query A WP_Query meta query.
+		 * @return int[] Post IDs, oldest first.
+		 */
+		public static function get_liveblog_post_ids( $meta_query ) {
+			$post_ids = array();
+			$page     = 1;
+
+			do {
+				$query = new WP_Query(
+					array(
+						'post_type'      => self::$supported_post_types,
+						'meta_query'     => $meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+						'order'          => 'ASC',
+						'orderby'        => 'ID',
+						'fields'         => 'ids',
+						'posts_per_page' => 100,
+						'paged'          => $page,
+						'no_found_rows'  => true,
+					)
+				);
+
+				$post_ids = array_merge( $post_ids, array_map( 'intval', $query->posts ) );
+				$fetched  = count( $query->posts );
+				++$page;
+			} while ( 100 === $fetched );
+
+			return $post_ids;
+		}
+
+		/**
 		 * Get the liveblog state for a post.
 		 *
 		 * @param int|null $post_id The post ID to check.
