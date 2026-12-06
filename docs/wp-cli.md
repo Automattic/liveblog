@@ -32,5 +32,5 @@ wp liveblog fix-archive
 
 ### Limitations
 
-* It only finds liveblogs of the `post` post type, and only as many as the site's "Blog pages show at most" setting (10 by default), because its query sets neither `post_type` nor `posts_per_page`. Liveblogs on other post types, or beyond that number, aren't processed.
+* Before 1.13.1 it only found the 10 oldest liveblogs of the `post` post type. Since 1.13.1 it processes every liveblog on every supported post type.
 * Step 3 matches entries to text by sorting comment IDs, not by checking which edit belongs to which entry. Review the `--dryrun` output before running it on a liveblog with many edits.

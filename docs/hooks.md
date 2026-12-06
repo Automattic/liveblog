@@ -24,8 +24,9 @@ Core WordPress hooks that Liveblog only re-applies (`comment_text`, `embed_handl
 
 Most hooks run during a request, so a callback added from a plugin or a theme's `functions.php` works. Some are applied earlier than you might expect:
 
-* **While Liveblog's main file loads.** `WPCOM_Liveblog::load()` runs as soon as `liveblog.php` is included, and it applies `liveblog_features`, `liveblog_{$feature}_prefixes`, `liveblog_{$feature}_regex`, `liveblog_extend_autocomplete`, the four `*_config` filters, `liveblog_emoji_map`, the four class prefix filters, the four `*_revert_regex` filters, `liveblog_active_emojis`, `liveblog_cdn_emojis` and `liveblog_embed_sdks` there and then. Callbacks for these must be added before Liveblog loads: from an mu-plugin, or before the code that loads Liveblog. A theme's `functions.php` or a plugin that loads after Liveblog is too late.
+* **While Liveblog's main file loads.** `WPCOM_Liveblog::load()` runs as soon as `liveblog.php` is included, and it applies `liveblog_features`, `liveblog_{$feature}_prefixes`, `liveblog_{$feature}_regex`, the four class prefix filters, the four `*_revert_regex` filters, `liveblog_active_emojis`, `liveblog_cdn_emojis` and `liveblog_embed_sdks` there and then. Callbacks for these must be added before Liveblog loads: from an mu-plugin, or before the code that loads Liveblog. A theme's `functions.php` or a plugin that loads after Liveblog is too late.
 * **On `after_setup_theme` (priority 10).** `liveblog_active_commands`.
+* **When the front-end settings are built.** Since 1.13.1, `liveblog_extend_autocomplete`, the four `*_config` filters and `liveblog_emoji_map` are applied the first time the autocomplete config is needed, on `wp_enqueue_scripts` for a liveblog post. Before 1.13.1 they were applied while the main file loaded. `liveblog_emoji_map` is also applied each time an entry with an emoji is saved.
 * **On `init` (priority 10).** `liveblog_supported_post_types`, `liveblog_auto_archive_days` and `after_liveblog_init`.
 * **On `init` (priority 11).** `liveblog_key_templates` and `liveblog_key_formats`.
 
@@ -480,7 +481,7 @@ Fires after a new entry containing the command `$type` is saved. It runs from `l
 * **Parameters:** `string $content` (the saved content), `int $entry_id`, `int $post_id`
 * **File:** `classes/class-wpcom-liveblog-entry-extend-feature-commands.php`
 
-The command name is read back from the `type-…` classes in the saved content with `ltrim()`, which strips any of the characters in the class prefix rather than the prefix itself. With the default `type-` prefix, a command whose name starts with `t`, `y`, `p`, `e` or `-` loses those letters: `/photo` fires `liveblog_command_hoto_after`. `key` is not affected.
+Before 1.13.1 the command name was read back with `ltrim()`, which strips any of the characters in the class prefix rather than the prefix itself. With the default `type-` prefix, a command whose name started with `t`, `y`, `p`, `e` or `-` lost those letters: `/photo` fired `liveblog_command_hoto_after`. Since 1.13.1 the full name is used, and the old name still fires through `do_action_deprecated()` when it differs, so existing callbacks keep working with a deprecation notice. `key` was never affected.
 
 ### `liveblog_command_class`
 
@@ -493,7 +494,7 @@ The class prefix for commands. Applied while the plugin loads, and again when th
 
 ### `liveblog_command_config`
 
-The command autocomplete config. Its `data` key is the list of commands, but the config is built while the plugin loads, before [`liveblog_active_commands`](#liveblog_active_commands) is applied, so `data` is an empty array unless a callback on this filter fills it.
+The command autocomplete config. Its `data` key is the list of commands from [`liveblog_active_commands`](#liveblog_active_commands). Before 1.13.1 the config was built while the plugin loaded, before that filter was applied, so `data` was always empty and typing `/` suggested nothing.
 
 * **Type:** filter
 * **Parameters:** `array $config`, with the keys `trigger`, `data`, `displayKey`, `regex`, `replacement`, `replaceText`, `name` and `template`
@@ -661,7 +662,7 @@ Meant to turn lazy loading on or off. Nothing calls the method that applies it, 
 
 How often, in seconds, the front end polls for new entries. Sent in the front-end settings and in each time-range response.
 
-On AMP pages the value is compared with AMP's 15,000 millisecond minimum without converting it from seconds, so AMP polls every 15 seconds unless this returns more than 15,000.
+On AMP pages the value is converted to milliseconds and raised to amp-live-list's 15 second minimum if it's lower. Before 1.13.1 it was compared with the 15,000 millisecond minimum without converting it, so AMP always polled every 15 seconds.
 
 * **Type:** filter
 * **Parameters:** `int $seconds`
