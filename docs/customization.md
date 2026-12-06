@@ -12,9 +12,9 @@ The command system has one built-in command:
 
 * `/key` marks an entry as a key event. It adds the meta key `liveblog_key_entry` to the entry. A key event can be styled using the `.type-key` class.
 
-To display a key event box you can add the `[liveblog_key_events]` shortcode in your theme (e.g. in the sidebar), or use the Liveblog Key Events widget. Entries used with `/key` are inserted into both this box and the main feed. The key events box also acts as an anchor system for jumping to parts of the main feed. The shortcode is not required for `/key` to work.
+To display a key event box you can add the `[liveblog_key_events]` shortcode in your theme (e.g. in the sidebar), or use the Liveblog key events widget. Entries used with `/key` are inserted into both this box and the main feed. The key events box also acts as an anchor system for jumping to parts of the main feed. The shortcode is not required for `/key` to work.
 
-Example: an author writes the following in the New Entry box:
+Example: an author writes the following in the "Add new entry" box:
 
 ```
 New iPad announced, launching next week — more info to come. /key
@@ -47,9 +47,9 @@ add_action( 'liveblog_command_highlight_after', function ( $content, $entry_id, 
 }, 10, 3 );
 ```
 
-### Customizing the Key Events shortcode
+### Customizing the key events shortcode
 
-You can change the shortcode title from the default "Key Events":
+You can change the shortcode title from the default "Key events":
 
 ```
 [liveblog_key_events title="My New Title"]

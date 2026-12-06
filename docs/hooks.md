@@ -597,7 +597,7 @@ The pattern used to turn saved emoji images back into `:name:` when an entry is 
 
 ## Key events
 
-An entry containing `/key` is a key event. Key events are listed by the `[liveblog_key_events]` shortcode and the Liveblog Key Events widget. See [Customizing the Key Events shortcode](customization.md#customizing-the-key-events-shortcode).
+An entry containing `/key` is a key event. Key events are listed by the `[liveblog_key_events]` shortcode and the Liveblog key events widget. See [Customizing the key events shortcode](customization.md#customizing-the-key-events-shortcode).
 
 ### `liveblog_key_templates`
 
