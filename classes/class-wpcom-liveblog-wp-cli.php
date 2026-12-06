@@ -35,31 +35,29 @@ class WPCOM_Liveblog_WP_CLI extends WP_CLI_Command {
 		// Find all liveblogs.
 		WP_CLI::log( 'Finding All Live Blog Entries..' );
 
-		$posts = new WP_Query(
+		$post_ids = WPCOM_Liveblog::get_liveblog_post_ids(
 			array(
-				'order'    => 'ASC',
-				'orderby'  => 'ID',
-				'meta_key' => 'liveblog', // phpcs:ignore WordPress.VIP.SlowDBQuery.slow_db_query_meta_key
+				array(
+					'key'     => WPCOM_Liveblog::KEY,
+					'compare' => 'EXISTS',
+				),
 			)
 		);
 
 		// How many live blogs do we have?
-		$total_liveblogs  = count( $posts->posts );
+		$total_liveblogs  = count( $post_ids );
 		$current_liveblog = 0;
 
 		// Feedback to the user.
 		WP_CLI::log( 'Found ' . $total_liveblogs . ' Live Blogs.' );
 
-		foreach ( $posts->posts as $post ) {
+		foreach ( $post_ids as $post_id ) {
 
 			// Increment the count so we get a more human readable index, initial value becomes 1 rather than 0.
 			++$current_liveblog;
 
 			// Tell the user what we are doing, but let's color this one so we can see it's a new Liveblog in the console output.
 			WP_CLI::log( WP_CLI::colorize( "%4 Processing Liveblog {$current_liveblog} of {$total_liveblogs} %n" ) );
-
-			// Define the post ID.
-			$post_id = $post->ID;
 
 			// Get all entries that have been edited in the liveblog.
 			$entries_query = new WPCOM_Liveblog_Entry_Query( $post_id, WPCOM_Liveblog::KEY );
