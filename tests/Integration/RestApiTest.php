@@ -18,6 +18,8 @@ use WPCOM_Liveblog_Entry;
 use WPCOM_Liveblog_Entry_Extend;
 use WPCOM_Liveblog_Entry_Extend_Feature_Authors;
 use WPCOM_Liveblog_Entry_Extend_Feature_Hashtags;
+use WPCOM_Liveblog_Entry_Key_Events;
+use WPCOM_Liveblog_Entry_Query;
 use WPCOM_Liveblog_Rest_Api;
 
 /**
@@ -955,6 +957,29 @@ final class RestApiTest extends TestCase {
 	 */
 	public function test_legacy_reads_hide_orphaned_edit_revisions_left_by_earlier_deletes(): void {
 		$this->assert_legacy_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry( true ) );
+	}
+
+	/**
+	 * Key-event reads query by key meta, which the delete marker does not
+	 * carry, so they must find the marker themselves to hide an orphaned edit
+	 * of a deleted key event. Covers VIPPLUG-576.
+	 */
+	public function test_key_event_reads_hide_orphaned_edit_revisions_left_by_earlier_deletes(): void {
+		list( $post_id, $revision_id ) = $this->create_deleted_edited_entry( true );
+		add_comment_meta( (int) $revision_id, WPCOM_Liveblog_Entry_Key_Events::META_KEY, WPCOM_Liveblog_Entry_Key_Events::META_VALUE );
+
+		$key_events = $this->server->dispatch( new WP_REST_Request( 'GET', self::ENDPOINT_BASE . '/' . $post_id . '/get-key-events/0' ) )->get_data();
+		$this->assertNotContains( 'update', wp_list_pluck( $key_events, 'type' ), 'get-key-events should not serve an edit of the deleted key event.' );
+
+		$query     = new WPCOM_Liveblog_Entry_Query( $post_id, WPCOM_Liveblog::KEY );
+		$shortcode = $query->get_all(
+			array(
+				'meta_key'   => WPCOM_Liveblog_Entry_Key_Events::META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value' => WPCOM_Liveblog_Entry_Key_Events::META_VALUE, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		$this->assertSame( array(), $shortcode, 'The key events shortcode and widget should not get the deleted key event.' );
+		$this->assertNull( $query->get_by_id( $revision_id ), 'get_by_id() should not return an edit of a deleted entry.' );
 	}
 
 	/**
