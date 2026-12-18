@@ -130,7 +130,7 @@ class WPCOM_Liveblog_Entry_Query {
 		 * an integer (test_get_by_id_should_return_the_entry). For this to pass, coerce comment_post_ID to
 		 * an integer before using a strict comparison.
 		 */
-		if ( intval( $comment->comment_post_ID ) !== intval( $this->post_id ) || $comment->comment_type !== $this->key || $comment->comment_approved !== $this->key ) {
+		if ( ! $comment || intval( $comment->comment_post_ID ) !== intval( $this->post_id ) || $comment->comment_type !== $this->key || $comment->comment_approved !== $this->key ) {
 			return null;
 		}
 		$entries = $this->remove_updates_of_deleted_entries( self::entries_from_comments( array( $comment ) ) );
