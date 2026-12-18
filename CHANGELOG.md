@@ -10,7 +10,7 @@
 
 ### Security
 
-* Key events that were edited and then deleted before 1.14.0 no longer have their edited text served by the key events REST route, or passed to the template by the key events shortcode and widget by @GaryJones in https://github.com/Automattic/liveblog/pull/1083
+* Key events that were edited and then deleted before 1.14.0 no longer have their edited text served by the key events REST route, or passed to the template by the key events shortcode and widget by @GaryJones in https://github.com/Automattic/liveblog/pull/1083 (reported by @gravion-ux via HackerOne #4300291)
 
 ### Maintenance
 
