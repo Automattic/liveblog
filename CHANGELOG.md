@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.14.1] - 2026-12-18
+
+**This release completes a security fix from 1.14.0. If you deleted key events on an earlier version, upgrade to stop their edited text being readable.**
+
+### Fixed
+
+* `WPCOM_Liveblog_Entry_Query::get_by_id()` returns `null` for an entry that doesn't exist without also logging a PHP warning by @GaryJones in https://github.com/Automattic/liveblog/pull/1083
+
+### Security
+
+* Key events that were edited and then deleted before 1.14.0 no longer have their edited text served by the key events REST route, or passed to the template by the key events shortcode and widget by @GaryJones in https://github.com/Automattic/liveblog/pull/1083 (reported by @gravion-ux via HackerOne #4300291)
+
+### Maintenance
+
+* Mark the plugin as tested up to WordPress 7.2 by @GaryJones in https://github.com/Automattic/liveblog/pull/1084
+* Update the Lexical editor packages from 0.53 to 0.54 by @dependabot in https://github.com/Automattic/liveblog/pull/1078
+* Update development dependencies by @dependabot
+
 ## [1.14.0] - 2026-12-06
 
 **This release fixes seven security issues. It also makes the whole plugin translatable and adds right-to-left support. After upgrading, the first daily auto-archive run may archive several older liveblogs at once, because until now it only ever checked the 10 oldest.**
@@ -449,6 +467,7 @@ Fixed problems:
 * Initial release
 
 
+[1.14.1]: https://github.com/Automattic/liveblog/compare/1.14.0...1.14.1
 [1.14.0]: https://github.com/Automattic/liveblog/compare/1.13.0...1.14.0
 [1.13.0]: https://github.com/Automattic/liveblog/compare/1.12.2...1.13.0
 [1.12.2]: https://github.com/Automattic/liveblog/compare/1.12.1...1.12.2
