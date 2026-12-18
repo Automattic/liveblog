@@ -58,7 +58,7 @@ class WPCOM_Liveblog_Entry_Query {
 		$args     = wp_parse_args( $args, $defaults );
 		$comments = get_comments( $args );
 
-		return self::entries_from_comments( $comments );
+		return $this->remove_updates_of_deleted_entries( self::entries_from_comments( $comments ) );
 	}
 
 	/**
@@ -101,7 +101,7 @@ class WPCOM_Liveblog_Entry_Query {
 			unset( $args['number'] );
 		}
 
-		return self::remove_replaced_entries( self::remove_updates_of_deleted_entries( $this->get( $args ) ), $number );
+		return self::remove_replaced_entries( $this->get( $args ), $number );
 	}
 
 	/**
@@ -130,11 +130,11 @@ class WPCOM_Liveblog_Entry_Query {
 		 * an integer (test_get_by_id_should_return_the_entry). For this to pass, coerce comment_post_ID to
 		 * an integer before using a strict comparison.
 		 */
-		if ( intval( $comment->comment_post_ID ) !== intval( $this->post_id ) || $comment->comment_type !== $this->key || $comment->comment_approved !== $this->key ) {
+		if ( ! $comment || intval( $comment->comment_post_ID ) !== intval( $this->post_id ) || $comment->comment_type !== $this->key || $comment->comment_approved !== $this->key ) {
 			return null;
 		}
-		$entries = self::entries_from_comments( array( $comment ) );
-		return $entries[0];
+		$entries = $this->remove_updates_of_deleted_entries( self::entries_from_comments( array( $comment ) ) );
+		return $entries[0] ?? null;
 	}
 
 	/**
@@ -243,11 +243,12 @@ class WPCOM_Liveblog_Entry_Query {
 		$cached_entries_asc_key = $this->key . '_entries_asc_' . $this->post_id;
 		$cached_entries_asc     = wp_cache_get( $cached_entries_asc_key, 'liveblog' );
 		if ( false !== $cached_entries_asc ) {
-			return self::remove_updates_of_deleted_entries( $cached_entries_asc );
+			// Caches built before 1.14.0 can still hold edits of deleted entries.
+			return $this->remove_updates_of_deleted_entries( $cached_entries_asc );
 		}
 		$all_entries_asc = $this->get( array( 'order' => 'ASC' ) );
 		wp_cache_set( $cached_entries_asc_key, $all_entries_asc, 'liveblog' );
-		return self::remove_updates_of_deleted_entries( $all_entries_asc );
+		return $all_entries_asc;
 	}
 
 	/**
@@ -301,14 +302,49 @@ class WPCOM_Liveblog_Entry_Query {
 	 * place, so stored data can hold edits whose original entry is gone. A
 	 * delete marker for the same original means those edits must not be served.
 	 *
+	 * The marker may be missing from the entries passed in, for example when
+	 * they were queried by key event meta, which markers do not carry. So for
+	 * an edit whose original is not among them either, look the markers up.
+	 *
 	 * @param array $entries The entries to filter.
 	 * @return array Filtered entries, reindexed.
 	 */
-	private static function remove_updates_of_deleted_entries( $entries ) {
+	private function remove_updates_of_deleted_entries( $entries ) {
+		$present = array();
 		$deleted = array();
 		foreach ( (array) $entries as $entry ) {
+			$present[ $entry->get_id() ] = true;
 			if ( 'delete' === $entry->get_type() ) {
 				$deleted[ $entry->replaces ] = true;
+			}
+		}
+
+		$unresolved = array();
+		foreach ( (array) $entries as $entry ) {
+			if ( 'update' === $entry->get_type() && ! isset( $present[ $entry->replaces ] ) && ! isset( $deleted[ $entry->replaces ] ) ) {
+				$unresolved[] = $entry->replaces;
+			}
+		}
+
+		if ( $unresolved ) {
+			$markers = get_comments(
+				array(
+					'post_id'    => $this->post_id,
+					'type'       => $this->key,
+					'status'     => $this->key,
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+						array(
+							'key'     => WPCOM_Liveblog_Entry::REPLACES_META_KEY,
+							'value'   => array_unique( $unresolved ),
+							'compare' => 'IN',
+						),
+					),
+				)
+			);
+			foreach ( self::entries_from_comments( $markers ) as $marker ) {
+				if ( 'delete' === $marker->get_type() ) {
+					$deleted[ $marker->replaces ] = true;
+				}
 			}
 		}
 

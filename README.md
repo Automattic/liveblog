@@ -4,8 +4,8 @@ Contributors: automattic, garyj, nbachiyski, batmoo, johnjamesjacoby, philipjohn
 Tags: liveblog, live blog, real-time, news, sports  
 Requires at least: 6.4  
 Requires PHP: 7.4  
-Tested up to: 7.1  
-Stable tag: 1.14.0  
+Tested up to: 7.2  
+Stable tag: 1.14.1  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,10 @@ See [CONTRIBUTING.md](https://github.com/Automattic/liveblog/blob/main/CONTRIBUT
 
 The highlights of recent releases are below. Every change, including older releases, is listed in [CHANGELOG.md](https://github.com/Automattic/liveblog/blob/main/CHANGELOG.md).
 
+### 1.14.1
+
+- **Security:** The text of key events that were edited and then deleted before 1.14.0 is no longer readable.
+
 ### 1.14.0
 
 - **Security:** Seven security fixes covering liveblog reads, the entry editor and entry formatting.
@@ -81,6 +85,10 @@ The highlights of recent releases are below. Every change, including older relea
 - **Fixed:** The front-end editor no longer crashes, and image sizes set in the editor are kept.
 
 ## Upgrade Notice
+
+### 1.14.1
+
+Completes a security fix from 1.14.0. If you deleted key events on an earlier version, upgrade to stop their edited text being readable.
 
 ### 1.14.0
 
