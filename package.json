@@ -5,12 +5,15 @@
   "author": "Automattic",
   "private": true,
   "devDependencies": {
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
     "@wordpress/env": "^12.3.0",
     "@wordpress/i18n": "^7.2.0",
     "@wordpress/scripts": "^37.3.0",
     "jsdom": "^31.3.0",
     "sass-module-importer": "^1.4.0",
     "sass-mq": "^7.0.1",
+    "typescript": "^6.0.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
@@ -46,7 +49,8 @@
     "start": "wp-scripts start",
     "lint:js": "wp-scripts lint-js ./src",
     "lint:css": "wp-scripts lint-style \"src/**/*.scss\"",
-    "test": "wp-scripts test-unit-js"
+    "test": "wp-scripts test-unit-js",
+    "check-types": "tsc --noEmit"
   },
   "overrides": {
     "webpack-dev-server": "^5.2.1"
