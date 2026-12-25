@@ -6,7 +6,9 @@ This feature was added at the request of the community. It solves the issue of e
 
 Auto-archive sets an expiry on the post meta for liveblog posts. The expiry is calculated from the date of the latest liveblog entry plus the configured number of days.
 
-When the expiry date is reached, the liveblog post is auto-archived. You can re-enable an auto-archived post: clicking "Enable" in the Liveblog meta box extends the expiry by the configured number of days from the latest entry. Auto-archive will then re-archive the post at the new expiry date.
+A daily WP-Cron event archives every enabled liveblog whose expiry date has passed, on any supported post type. Before 1.14.0 it only checked the 10 oldest liveblogs of the `post` post type, so the first run after upgrading may archive several older liveblogs at once.
+
+You can re-enable an auto-archived post: clicking "Enable" in the Liveblog meta box extends the expiry by the configured number of days from the latest entry. Auto-archive will then re-archive the post at the new expiry date.
 
 ## Configuration
 
