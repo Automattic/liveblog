@@ -8,7 +8,7 @@ Start with the [README](../README.md) for what Liveblog does and how to install 
 
 ## Extending
 
-* [Customization](customization.md) — entry features (`#hashtags`, `/commands`, `@authors`, `:emoji:`), key event templates and formats, restricting shortcodes, overriding templates.
+* [Customization](customization.md) — entry features (`#hashtags`, `/commands`, `@authors`, `:emoji:`), key event templates and formats, restricting shortcodes, overriding templates, disabling AMP support.
 * [Extending the admin meta box](admin-meta-box.md) — adding markup to the meta box and reacting to its buttons.
 * [Hooking into entries](entry-hooks.md) — filters for the entry lifecycle (insert, update, preview, edit, JSON output).
 
