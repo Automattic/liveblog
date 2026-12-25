@@ -6,7 +6,7 @@
  * assert on the HTML that would be saved as the entry content.
  */
 
-/* global Range, DOMRect, DOMParser, MouseEvent, HTMLInputElement */
+/* global Range, DOMRect, DOMParser, MouseEvent, HTMLInputElement, Element */
 
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -24,6 +24,8 @@ import {
 	UNDO_COMMAND,
 	getNearestEditorFromDOMNode,
 } from 'lexical';
+
+import { resetLocaleData, setLocaleData } from '@wordpress/i18n';
 
 import LexicalEditor from '../LexicalEditor';
 
@@ -136,7 +138,7 @@ describe( 'LexicalEditor', () => {
 
 		it( 'only shows the image button when uploads are supported', async () => {
 			await renderEditor();
-			expect( button( 'Insert Image' ) ).toBeNull();
+			expect( button( 'Insert image' ) ).toBeNull();
 		} );
 	} );
 
@@ -235,31 +237,113 @@ describe( 'LexicalEditor', () => {
 	} );
 
 	describe( 'image node', () => {
-		const IMG =
-			'<img src="https://example.com/a.jpg" alt="A cat" width="300" height="200" class="wp-image-5 size-medium" srcset="https://example.com/a-300.jpg 300w" data-id="5">';
+		const imgWith = ( extra = '' ) =>
+			`<img src="https://example.com/a.jpg" alt="A cat" width="300" height="200" class="wp-image-5 size-medium" srcset="https://example.com/a-300.jpg 300w" data-id="5"${ extra }>`;
+		const IMG = imgWith();
 
-		it( 'preserves every img attribute through import and export', async () => {
+		const exportedImg = ( html ) =>
+			new DOMParser()
+				.parseFromString( html, 'text/html' )
+				.querySelector( 'img' );
+
+		const attributesOf = ( img ) =>
+			Object.fromEntries(
+				[ ...img.attributes ].map( ( a ) => [ a.name, a.value ] )
+			);
+
+		it( 'keeps allowlisted img attributes and drops the rest', async () => {
 			const { html } = await renderEditor( {
-				initialContent: `<p>${ IMG }</p>`,
+				initialContent: `<p>${ imgWith(
+					' sizes="300px" loading="lazy" title="Cat" style="color:red" onerror="window.pwned=1" onload="window.pwned=1"'
+				) }</p>`,
 			} );
 
-			const img = new DOMParser()
-				.parseFromString( html(), 'text/html' )
-				.querySelector( 'img' );
+			const img = exportedImg( html() );
 			expect( img ).toBeTruthy();
-			expect(
-				Object.fromEntries(
-					[ ...img.attributes ].map( ( a ) => [ a.name, a.value ] )
-				)
-			).toEqual( {
+			expect( attributesOf( img ) ).toEqual( {
 				src: 'https://example.com/a.jpg',
 				alt: 'A cat',
 				width: '300',
 				height: '200',
 				class: 'wp-image-5 size-medium',
 				srcset: 'https://example.com/a-300.jpg 300w',
-				'data-id': '5',
+				sizes: '300px',
+				loading: 'lazy',
+				title: 'Cat',
 			} );
+		} );
+
+		it( 'keeps a relative src', async () => {
+			const { html } = await renderEditor( {
+				initialContent: '<p><img src="/wp-content/a.jpg" alt=""></p>',
+			} );
+
+			expect( exportedImg( html() ).getAttribute( 'src' ) ).toBe(
+				'/wp-content/a.jpg'
+			);
+		} );
+
+		it.each( [
+			[ 'javascript:', 'javascript:alert(1)' ],
+			[ 'obfuscated javascript:', ' java\tscript:alert(1)' ],
+			[ 'data:', 'data:image/svg+xml,<svg/>' ],
+		] )( 'drops an img whose src uses %s', async ( _name, src ) => {
+			const { html } = await renderEditor( {
+				initialContent: `<p>Text<img src="${ src }" alt="x"></p>`,
+			} );
+
+			expect( html() ).toBe( '<p>Text</p>' );
+		} );
+
+		it( 'drops a srcset with an unsafe candidate', async () => {
+			const { html } = await renderEditor( {
+				initialContent:
+					'<p><img src="https://example.com/a.jpg" alt="" srcset="https://example.com/a-300.jpg 300w, javascript:alert(1) 600w"></p>',
+			} );
+
+			expect( exportedImg( html() ).hasAttribute( 'srcset' ) ).toBe(
+				false
+			);
+		} );
+
+		it( 'sanitizes attributes restored from Lexical JSON', async () => {
+			const { editor, html } = await renderEditor( {
+				initialContent: `<p>${ IMG }</p>`,
+			} );
+			const json = editor.getEditorState().toJSON();
+			const image = json.root.children[ 0 ].children[ 0 ];
+			image.src = 'javascript:alert(1)';
+			image.attributes = {
+				...image.attributes,
+				src: 'javascript:alert(1)',
+				onerror: 'window.pwned=1',
+			};
+
+			await run( () =>
+				editor.setEditorState(
+					editor.parseEditorState( JSON.stringify( json ) )
+				)
+			);
+
+			expect( html() ).not.toMatch( /onerror|javascript:/ );
+			const restored = editor.getEditorState().toJSON().root.children[ 0 ]
+				.children[ 0 ];
+			expect( restored.src ).toBe( '' );
+			expect( restored.attributes ).not.toHaveProperty( 'onerror' );
+		} );
+
+		it( 'never sets an event handler on the exported element', async () => {
+			const setAttribute = vi.spyOn( Element.prototype, 'setAttribute' );
+			await renderEditor( {
+				initialContent: `<p>${ imgWith( ' onerror="window.pwned=1"' ) }</p>`,
+			} );
+
+			expect(
+				setAttribute.mock.calls.filter( ( [ name ] ) =>
+					/^on/i.test( name )
+				)
+			).toEqual( [] );
+			setAttribute.mockRestore();
 		} );
 
 		it( 'exports a bare img without the editor wrapper span', async () => {
@@ -345,6 +429,39 @@ describe( 'LexicalEditor', () => {
 			expect( html() ).toContain( 'width="300"' );
 			expect( html() ).toContain( 'height="150"' );
 		} );
+
+		it( 'grows the image when dragged left in a right-to-left language', async () => {
+			setLocaleData( { 'text direction\u0004ltr': [ 'rtl' ] } );
+			const { editable, html } = await renderEditor( {
+				initialContent:
+					'<p><img src="https://example.com/a.jpg" alt="" width="200" height="100"></p>',
+			} );
+			const img = editable.querySelector( 'img.liveblog-lexical-image' );
+			Object.defineProperty( img, 'offsetWidth', { value: 200 } );
+			Object.defineProperty( img, 'offsetHeight', { value: 100 } );
+
+			await click( img );
+			const handle = editable.querySelector( '.liveblog-resize-handle' );
+			await run( () =>
+				handle.dispatchEvent(
+					new MouseEvent( 'mousedown', {
+						bubbles: true,
+						clientX: 100,
+					} )
+				)
+			);
+			await run( () =>
+				document.dispatchEvent(
+					new MouseEvent( 'mousemove', { clientX: 0 } )
+				)
+			);
+			await run( () =>
+				document.dispatchEvent( new MouseEvent( 'mouseup' ) )
+			);
+			resetLocaleData();
+
+			expect( html() ).toContain( 'width="300"' );
+		} );
 	} );
 
 	describe( 'toolbar', () => {
@@ -378,8 +495,8 @@ describe( 'LexicalEditor', () => {
 		} );
 
 		it.each( [
-			[ 'Unordered List', 'ul' ],
-			[ 'Ordered List', 'ol' ],
+			[ 'Unordered list', 'ul' ],
+			[ 'Ordered list', 'ol' ],
 		] )( '%s toggles a list on and off', async ( label, tag ) => {
 			const { editor, html } = await renderEditor();
 			await typeParagraph( editor, 'Item' );
@@ -411,7 +528,7 @@ describe( 'LexicalEditor', () => {
 			await typeParagraph( editor, 'WordPress' );
 			await selectAll( editor );
 
-			await click( button( 'Add Link' ) );
+			await click( button( 'Add link' ) );
 			const input = container.querySelector( 'input[type="url"]' );
 			expect( input.value ).toBe( 'https://' );
 
@@ -430,10 +547,10 @@ describe( 'LexicalEditor', () => {
 			expect( container.querySelector( 'input[type="url"]' ) ).toBeNull();
 
 			await selectAll( editor );
-			expect( button( 'Add Link' ).className ).toContain( 'is-active' );
-			expect( button( 'Remove Link' ).disabled ).toBe( false );
+			expect( button( 'Add link' ).className ).toContain( 'is-active' );
+			expect( button( 'Remove link' ).disabled ).toBe( false );
 
-			await click( button( 'Remove Link' ) );
+			await click( button( 'Remove link' ) );
 			expect( html() ).toBe( '<p>WordPress</p>' );
 		} );
 
@@ -441,7 +558,7 @@ describe( 'LexicalEditor', () => {
 			const { editor } = await renderEditor();
 			await typeParagraph( editor, 'Text' );
 
-			await click( button( 'Add Link' ) );
+			await click( button( 'Add link' ) );
 
 			expect( container.querySelector( 'input[type="url"]' ) ).toBeNull();
 		} );

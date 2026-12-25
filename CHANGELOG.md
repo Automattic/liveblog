@@ -1,5 +1,112 @@
 # Changelog
 
+## [1.14.1] - 2026-12-18
+
+**This release completes a security fix from 1.14.0. If you deleted key events on an earlier version, upgrade to stop their edited text being readable.**
+
+### Fixed
+
+* `WPCOM_Liveblog_Entry_Query::get_by_id()` returns `null` for an entry that doesn't exist without also logging a PHP warning by @GaryJones in https://github.com/Automattic/liveblog/pull/1083
+
+### Security
+
+* Key events that were edited and then deleted before 1.14.0 no longer have their edited text served by the key events REST route, or passed to the template by the key events shortcode and widget by @GaryJones in https://github.com/Automattic/liveblog/pull/1083 (reported by @gravion-ux via HackerOne #4300291)
+
+### Maintenance
+
+* Mark the plugin as tested up to WordPress 7.2 by @GaryJones in https://github.com/Automattic/liveblog/pull/1084
+* Update the Lexical editor packages from 0.53 to 0.54 by @dependabot in https://github.com/Automattic/liveblog/pull/1078
+* Update development dependencies by @dependabot
+
+## [1.14.0] - 2026-12-06
+
+**This release fixes seven security issues. It also makes the whole plugin translatable and adds right-to-left support. After upgrading, the first daily auto-archive run may archive several older liveblogs at once, because until now it only ever checked the 10 oldest.**
+
+### Changed
+
+* `liveblog_extend_autocomplete`, the four `*_config` filters and `liveblog_emoji_map` are now applied on `wp_enqueue_scripts`, the first time the editor's settings are built, instead of while the plugin loads. A theme's `functions.php` can now use them. As a result, typing `/` in the editor suggests the active commands, such as `/key`, which it never did before by @GaryJones in https://github.com/Automattic/liveblog/pull/1066
+
+### Deprecated
+
+* `liveblog_command_{type}_after` now fires with the full command name. Before, commands starting with `t`, `y`, `p`, `e` or `-` lost those letters, so `/photo` fired `liveblog_command_hoto_after`. The old name still fires through `do_action_deprecated()` when it differs, so existing callbacks keep working and get a notice naming the correct hook by @GaryJones in https://github.com/Automattic/liveblog/pull/1071
+
+### Removed
+
+* The `liveblog-form.php` and `liveblog-single-entry.php` templates, the `liveblog_rich_text_editing_allowed` filter, the `liveblog_publisher_settings` script data and seven `liveblog_settings` keys (`delete_confirmation`, `delete_key_confirm`, `error_message_template`, `short_error_message_template`, `new_update`, `new_updates` and `create_link_prompt`). Nothing had used them since the React front end, so theme overrides of the templates already had no effect. The plugin also no longer adds its own `wp-plupload` settings, which the editor doesn't use by @GaryJones in https://github.com/Automattic/liveblog/pull/1063
+
+### Fixed
+
+* The whole plugin can be translated. The front-end app and the editor load their translations, and the remaining English text in the app, editor, author picker, AMP templates, key events options and hashtag admin screens is translatable, with proper plurals. Right-to-left sites get the right-to-left stylesheets on the front end, in the admin and on AMP by @GaryJones in https://github.com/Automattic/liveblog/pull/1069 and https://github.com/Automattic/liveblog/pull/1063
+* Sites using a locale variant, such as `de_DE_formal` or `pt_PT_ao90`, show their liveblog entries again. Since 1.11 the app failed to render on them by @GaryJones in https://github.com/Automattic/liveblog/pull/1063
+* Entries show the time of day as well as the date, formatted in the language of the page. AMP entry dates no longer shift by an hour across a clock change. The "First sentence" key event format recognizes Chinese, Japanese, Arabic and Hindi sentence endings, and the meta box shows the plugin's translated error messages by @GaryJones in https://github.com/Automattic/liveblog/pull/1063
+* Auto-archiving and `wp liveblog fix-archive` cover every liveblog on every supported post type, not just the 10 oldest liveblogs of the `post` post type by @GaryJones in https://github.com/Automattic/liveblog/pull/1067
+* AMP pages honor `liveblog_refresh_interval`, with amp-live-list's 15 second minimum, instead of always polling every 15 seconds by @GaryJones in https://github.com/Automattic/liveblog/pull/1068
+* The legacy `<permalink>/liveblog/crud/` endpoint returns the saved entry instead of stopping with a fatal error after saving it by @GaryJones in https://github.com/Automattic/liveblog/pull/1065
+* The hashtags REST route returns a `404` instead of a `500` when the hashtags feature is turned off by @GaryJones in https://github.com/Automattic/liveblog/pull/1070
+* Legacy endpoint requests no longer clear the entries cache, and editing or deleting an entry clears it again once the write is finished, so a read in between can't leave a stale copy behind by @GaryJones in https://github.com/Automattic/liveblog/pull/1064
+* Deleted entries whose original has been emptied from the comment trash no longer log a PHP warning on every poll or return `entry_time: false` by @faisalahammad in https://github.com/Automattic/liveblog/pull/1014
+
+### Security
+
+* The REST read routes build their entries cache key from the authorized post ID only, so a crafted request can no longer read or overwrite another liveblog's cached entries by @GaryJones in https://github.com/Automattic/liveblog/pull/1059
+* The editor's author and hashtag autocomplete only searches for text the user types, and encodes it in the request, so a crafted entry can no longer make an editor's browser send requests to other REST routes by @GaryJones in https://github.com/Automattic/liveblog/pull/1053
+* The entry editor keeps only safe attributes on images, so pasting content from another site can no longer run script in the editor by @GaryJones in https://github.com/Automattic/liveblog/pull/1054
+* Restricted shortcodes are stripped after kses and blocked when entries are displayed, including on AMP, so a restricted shortcode can no longer be smuggled into an entry by @GaryJones in https://github.com/Automattic/liveblog/pull/1055
+* Deleting an edited entry removes its edits, and reads hide the edits of entries deleted before this release, so the deleted text is no longer served by @GaryJones in https://github.com/Automattic/liveblog/pull/1057
+* The patterns that format entry content no longer backtrack on long input, which let a user who can edit posts tie up the server by @GaryJones in https://github.com/Automattic/liveblog/pull/1058
+* One request for the entries between two timestamps renders at most 100 entries, so anonymous requests for a very wide window can no longer tie up the server. Clients that fall behind catch up over the following polls by @GaryJones in https://github.com/Automattic/liveblog/pull/1056
+
+### Maintenance
+
+* Add reference pages for the hooks, the REST API and the WP-CLI command, and correct the guides that contradicted the code by @GaryJones in https://github.com/Automattic/liveblog/pull/1060, https://github.com/Automattic/liveblog/pull/1072, https://github.com/Automattic/liveblog/pull/1041, https://github.com/Automattic/liveblog/pull/1039, and https://github.com/Automattic/liveblog/pull/1038
+* Add a security policy and tell contributors that commits must be signed by @GaryJones in https://github.com/Automattic/liveblog/pull/1011 and https://github.com/Automattic/liveblog/pull/1009
+* Test on WordPress 7.1 and PHP 8.6, run integration tests on each job's PHP version, and fix a test broken by the kses changes in WordPress trunk by @GaryJones in https://github.com/Automattic/liveblog/pull/1040, https://github.com/Automattic/liveblog/pull/1046, https://github.com/Automattic/liveblog/pull/1047, https://github.com/Automattic/liveblog/pull/1037, and https://github.com/Automattic/liveblog/pull/1010
+* Pin wp-env as a dev dependency and run it as one environment against WordPress master by @GaryJones in https://github.com/Automattic/liveblog/pull/1043, https://github.com/Automattic/liveblog/pull/1044, and https://github.com/Automattic/liveblog/pull/1045
+* Publish the GitHub Release and the WordPress.org deploy from the tag push, and keep contributor files out of the plugin ZIP by @GaryJones in https://github.com/Automattic/liveblog/pull/1006 and https://github.com/Automattic/liveblog/pull/1007
+* Add the license headers to the main plugin file by @GaryJones in https://github.com/Automattic/liveblog/pull/1042
+* Remove the unused Button component by @GaryJones in https://github.com/Automattic/liveblog/pull/1005
+* Update dependencies, including Lexical 0.53 by @dependabot
+
+## [1.13.0] - 2026-10-06
+
+### Security
+
+* fix: gate legacy AJAX and AMP reads on the post password by @GaryJones in https://github.com/Automattic/liveblog/pull/992 (reported by lbao47 via HackerOne #3784474 / CWE-862 / CWE-200)
+
+### Fixed
+
+* fix: prevent a fatal error when previewing unpublished liveblog posts by @GaryJones in https://github.com/Automattic/liveblog/pull/921
+* fix: deduplicate pending polling entries by ID by @lstamellos in https://github.com/Automattic/liveblog/pull/959
+* fix: keep queued entries when an editor publishes, and simplify polling dedup by @GaryJones in https://github.com/Automattic/liveblog/pull/978
+* fix: resolve the front-end editor crash caused by mixed Lexical versions by @GaryJones in https://github.com/Automattic/liveblog/pull/980
+* fix: resolve editor regressions ahead of the Lexical 0.52 upgrade by @GaryJones in https://github.com/Automattic/liveblog/pull/986
+* fix: keep image sizes set in the editor when rendering entries by @GaryJones in https://github.com/Automattic/liveblog/pull/987
+* fix: correct typos in comments and the strike-through label by @Avicennasis in https://github.com/Automattic/liveblog/pull/969
+* fix(entry): hide authors on new entries posted without an author by @faisalahammad in https://github.com/Automattic/liveblog/pull/1001 (integrations that call `WPCOM_Liveblog_Entry::insert()` or the CRUD endpoints without an `author_id` now get an entry with hidden authors rather than one attributed to the inserting user)
+
+### Changed
+
+* perf: lazy-load social SDKs only when an embed is present by @GaryJones in https://github.com/Automattic/liveblog/pull/928
+
+### Maintenance
+
+* refactor: remove the dead archived-liveblog output path by @faisalahammad in https://github.com/Automattic/liveblog/pull/998 (drops the `liveblog_display_archive_query_args` and `liveblog_number_of_default_entries` filters and the `liveblog-loop.php` template, none of which had been reached since 2017)
+* chore(deps): replace deprecated redux-devtools-extension with @redux-devtools/extension by @faisalahammad in https://github.com/Automattic/liveblog/pull/996
+* build: remove the unused moment IgnorePlugin from the webpack config by @faisalahammad in https://github.com/Automattic/liveblog/pull/991
+* ci: fix JS lint errors and enforce JS linting in CI by @GaryJones in https://github.com/Automattic/liveblog/pull/990
+* test: fix JS unit tests broken by the Vitest migration race by @GaryJones in https://github.com/Automattic/liveblog/pull/985
+* ci: group Lexical packages in Dependabot updates by @GaryJones in https://github.com/Automattic/liveblog/pull/981
+* build: upgrade @wordpress/scripts to 36 and move JS tests to Vitest by @GaryJones in https://github.com/Automattic/liveblog/pull/979
+* refactor(react): migrate PaginationContainer and PreviewContainer to hooks by @faisalahammad in https://github.com/Automattic/liveblog/pull/932
+* test(epics): add unit tests for redux-observable epics by @faisalahammad in https://github.com/Automattic/liveblog/pull/931
+* style: make `npm run lint:js` pass across ./src by @GaryJones in https://github.com/Automattic/liveblog/pull/930
+* chore(deps): routine npm and GitHub Actions dependency updates by @dependabot (including the Lexical 0.44 → 0.52 upgrade)
+
+### Documentation
+
+* docs: replace nonexistent embed function in end-user guide by @faisalahammad in https://github.com/Automattic/liveblog/pull/994
+* docs: sync AGENTS.md with current tooling and code by @faisalahammad in https://github.com/Automattic/liveblog/pull/995
+
 ## [1.12.2] - 2026-06-03
 
 ### Security
@@ -360,6 +467,9 @@ Fixed problems:
 * Initial release
 
 
+[1.14.1]: https://github.com/Automattic/liveblog/compare/1.14.0...1.14.1
+[1.14.0]: https://github.com/Automattic/liveblog/compare/1.13.0...1.14.0
+[1.13.0]: https://github.com/Automattic/liveblog/compare/1.12.2...1.13.0
 [1.12.2]: https://github.com/Automattic/liveblog/compare/1.12.1...1.12.2
 [1.12.1]: https://github.com/Automattic/liveblog/compare/1.12.0...1.12.1
 [1.12.0]: https://github.com/Automattic/liveblog/compare/1.11.1...1.12.0

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { __ } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { getEntriesPaginated } from '../actions/apiActions';
 
 /**
@@ -32,7 +32,7 @@ const PaginationContainer = () => {
 						dispatch( getEntriesPaginated( 1, 'first' ) )
 					}
 				>
-					{ __( 'First', 'liveblog' ) }
+					{ _x( 'First', 'pagination', 'liveblog' ) }
 				</button>
 				<button
 					disabled={ isFirstPage }
@@ -43,11 +43,16 @@ const PaginationContainer = () => {
 						dispatch( getEntriesPaginated( page - 1, 'last' ) )
 					}
 				>
-					{ __( 'Prev', 'liveblog' ) }
+					{ _x( 'Previous', 'pagination', 'liveblog' ) }
 				</button>
 			</div>
 			<span className="liveblog-pagination-pages">
-				{ page } of { pages }
+				{ sprintf(
+					/* translators: 1: current page number, 2: total number of pages */
+					__( '%1$d of %2$d', 'liveblog' ),
+					page,
+					pages
+				) }
 			</span>
 			<div>
 				<button
@@ -59,7 +64,7 @@ const PaginationContainer = () => {
 						dispatch( getEntriesPaginated( page + 1, 'first' ) )
 					}
 				>
-					{ __( 'Next', 'liveblog' ) }
+					{ _x( 'Next', 'pagination', 'liveblog' ) }
 				</button>
 				<button
 					disabled={ isLastPage }
@@ -70,7 +75,7 @@ const PaginationContainer = () => {
 						dispatch( getEntriesPaginated( pages, 'first' ) )
 					}
 				>
-					{ __( 'Last', 'liveblog' ) }
+					{ _x( 'Last', 'pagination', 'liveblog' ) }
 				</button>
 			</div>
 		</div>
