@@ -1,5 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import { _n, sprintf } from '@wordpress/i18n';
 
 const UpdateButton = ( { polling, click } ) => {
 	if ( ! polling.length > 0 ) {
@@ -12,8 +13,16 @@ const UpdateButton = ( { polling, click } ) => {
 				className="liveblog-btn liveblog-update-btn"
 				onClick={ click }
 			>
-				{ polling.length } new{ ' ' }
-				{ polling.length > 1 ? 'entries' : 'entry' } available
+				{ sprintf(
+					/* translators: %d: number of new entries. */
+					_n(
+						'%d new entry available',
+						'%d new entries available',
+						polling.length,
+						'liveblog'
+					),
+					polling.length
+				) }
 			</button>
 		</div>
 	);

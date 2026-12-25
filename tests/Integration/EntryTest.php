@@ -161,6 +161,35 @@ final class EntryTest extends TestCase {
 	}
 
 	/**
+	 * Deleting an edited entry must remove every edit revision of that entry.
+	 *
+	 * Each edit is stored as a separate `liveblog` comment that replaces the
+	 * original. If those revisions survive the delete, the public read routes
+	 * keep serving the edited text.
+	 */
+	public function test_delete_should_remove_edit_revisions_of_the_entry(): void {
+		$entry    = $this->insert_entry();
+		$revision = array();
+		foreach ( array( 'first edit', 'second edit' ) as $content ) {
+			$revision[] = WPCOM_Liveblog_Entry::update(
+				$this->build_entry_args(
+					array(
+						'entry_id' => $entry->get_id(),
+						'content'  => $content,
+					)
+				)
+			);
+		}
+
+		$delete_marker = WPCOM_Liveblog_Entry::delete( $this->build_entry_args( array( 'entry_id' => $entry->get_id() ) ) );
+
+		foreach ( $revision as $update ) {
+			$this->assertNull( get_comment( $update->get_id() ), 'Edit revision should be deleted.' );
+		}
+		$this->assertNotNull( get_comment( $delete_marker->get_id() ), 'Delete marker should remain.' );
+	}
+
+	/**
 	 * The update() method must reject an entry that belongs to a different post.
 	 *
 	 * Defence-in-depth at the mutation sink for HackerOne #3742849 (CWE-639
@@ -306,7 +335,9 @@ final class EntryTest extends TestCase {
 
 			// Let's set up a Reflection class so we can access the private object properties and check our comment body.
 			$comment = new ReflectionProperty( $entry, 'comment' );
-			$comment->setAccessible( true );
+			if ( PHP_VERSION_ID < 80100 ) {
+				$comment->setAccessible( true );
+			}
 			$comment_content = $comment->getValue( $entry );
 
 			// Define a check variable and see if the returned object content has been set as the default string replacement.
@@ -517,6 +548,51 @@ final class EntryTest extends TestCase {
 	}
 
 	/**
+	 * A read that rebuilds the entries cache while an update is in progress
+	 * must not leave the cache holding the original entry's old content.
+	 */
+	public function test_update_clears_entries_cache_rebuilt_mid_write(): void {
+		$entry = $this->insert_entry();
+		$key   = 'liveblog_entries_asc_' . $entry->get_post_id();
+
+		$rebuild = static function () use ( $entry ) {
+			( new WPCOM_Liveblog_Entry_Query( $entry->get_post_id(), 'liveblog' ) )->get_all_entries_asc();
+		};
+		add_action( 'liveblog_update_entry', $rebuild );
+
+		WPCOM_Liveblog_Entry::update(
+			$this->build_entry_args(
+				array(
+					'entry_id' => $entry->get_id(),
+					'content'  => 'updated',
+				)
+			)
+		);
+		remove_action( 'liveblog_update_entry', $rebuild );
+
+		$this->assertFalse( wp_cache_get( $key, 'liveblog' ) );
+	}
+
+	/**
+	 * A read that rebuilds the entries cache while a delete is in progress
+	 * must not leave the deleted entry in the cache.
+	 */
+	public function test_delete_clears_entries_cache_rebuilt_mid_write(): void {
+		$entry = $this->insert_entry();
+		$key   = 'liveblog_entries_asc_' . $entry->get_post_id();
+
+		$rebuild = static function () use ( $entry ) {
+			( new WPCOM_Liveblog_Entry_Query( $entry->get_post_id(), 'liveblog' ) )->get_all_entries_asc();
+		};
+		add_action( 'liveblog_delete_entry', $rebuild );
+
+		WPCOM_Liveblog_Entry::delete( $this->build_entry_args( array( 'entry_id' => $entry->get_id() ) ) );
+		remove_action( 'liveblog_delete_entry', $rebuild );
+
+		$this->assertFalse( wp_cache_get( $key, 'liveblog' ) );
+	}
+
+	/**
 	 * Insert a liveblog entry.
 	 *
 	 * @param array $args Arguments for entry.
@@ -591,9 +667,9 @@ final class EntryTest extends TestCase {
 	/**
 	 * Test that get_comment_date_gmt falls back to mysql2date when date is empty.
 	 *
-	 * Regression test for https://github.com/Automattic/liveblog/pull/829 — deleted
-	 * entries have an empty comment_date_gmt, which caused a fatal error when passed
-	 * to DateTimeImmutable::createFromFormat(). The DB schema coerces empty values
+	 * Regression test for https://github.com/Automattic/liveblog/pull/829 — an empty
+	 * comment_date_gmt caused a fatal error when passed to
+	 * DateTimeImmutable::createFromFormat(). The DB schema coerces empty values
 	 * back to '0000-00-00 00:00:00', so the scenario is forced via the get_comment
 	 * filter instead.
 	 */
@@ -611,8 +687,7 @@ final class EntryTest extends TestCase {
 
 		try {
 			// The important assertion is that this does not fatal. mysql2date() returns
-			// false for an empty input; the exact return contract for deleted entries
-			// is the subject of the follow-up root-cause work.
+			// false for an empty input.
 			$timestamp = ( new WPCOM_Liveblog_Entry( get_comment( $comment_id ) ) )
 				->get_comment_date_gmt( 'U', $comment_id );
 
@@ -620,6 +695,27 @@ final class EntryTest extends TestCase {
 		} finally {
 			remove_filter( 'get_comment', $blank_date );
 		}
+	}
+
+	/**
+	 * A delete entry whose original comment has been removed for good (for example
+	 * after the comment trash is emptied) must still report an integer entry_time.
+	 *
+	 * @see https://github.com/Automattic/liveblog/issues/859
+	 */
+	public function test_for_json_entry_time_uses_delete_entry_date_when_original_is_gone(): void {
+		$entry        = $this->insert_entry();
+		$delete_entry = WPCOM_Liveblog_Entry::delete( $this->build_entry_args( array( 'entry_id' => $entry->get_id() ) ) );
+
+		// Simulate the trash being emptied.
+		wp_delete_comment( $entry->get_id(), true );
+		$this->assertNull( get_comment( $entry->get_id() ) );
+
+		$json     = $delete_entry->for_json();
+		$expected = ( new \DateTimeImmutable( get_comment( $delete_entry->get_id() )->comment_date_gmt, new \DateTimeZone( 'UTC' ) ) )->getTimestamp();
+
+		$this->assertSame( 'delete', $json->type );
+		$this->assertSame( $expected, $json->entry_time );
 	}
 
 	/**

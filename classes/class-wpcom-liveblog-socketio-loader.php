@@ -102,7 +102,7 @@ class WPCOM_Liveblog_Socketio_Loader {
 	 * @return void
 	 */
 	public static function show_socketio_emitter_required_error() {
-		$message = __( 'It is necessary to install socket.io-php-emitter in order to use Liveblog plugin with WebSocket support enabled.', 'liveblog' );
+		$message = __( 'Install socket.io-php-emitter to use the Liveblog plugin with WebSocket support enabled.', 'liveblog' );
 
 		self::show_error_message( $message );
 	}
@@ -124,7 +124,7 @@ class WPCOM_Liveblog_Socketio_Loader {
 	public static function show_old_php_for_socketio_error() {
 		$message = sprintf(
 			// translators: 1: current PHP version, 2: minimum required PHP version.
-			__( 'Your current PHP is version %1$s, which is too old to run the Liveblog plugin with WebSocket support enabled. The minimum required version is %2$s. Please, either update PHP or disable WebSocket support by removing or setting to false the constant LIVEBLOG_USE_SOCKETIO in wp-config.php.', 'liveblog' ),
+			__( 'Your current PHP is version %1$s, which is too old to run the Liveblog plugin with WebSocket support enabled. The minimum required version is %2$s. Update PHP, or turn off WebSocket support by removing the LIVEBLOG_USE_SOCKETIO constant from wp-config.php or setting it to false.', 'liveblog' ),
 			PHP_VERSION,
 			self::SOCKETIO_MIN_PHP_VERSION
 		);

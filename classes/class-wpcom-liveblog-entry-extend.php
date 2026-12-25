@@ -52,8 +52,11 @@ class WPCOM_Liveblog_Entry_Extend {
 		// This is the autocomplete prefix regex.
 		$regex_prefix = '~(?:(?<!\S)|>?)((?:';
 
-		// This is the autocomplete postfix regex.
-		$regex_postfix = '){1}([0-9_\-\p{L}]*[_\-\p{L}][0-9_\-\p{L}]*))(?:<)?~um';
+		// This is the autocomplete postfix regex. The name is wrapped in an
+		// atomic group because its character classes overlap: without it, a
+		// long run that fails to match (e.g. an emoji with no closing colon)
+		// backtracks quadratically.
+		$regex_postfix = '){1}((?>[0-9_\-\p{L}]*[_\-\p{L}][0-9_\-\p{L}]*)))(?:<)?~um';
 
 		// We loop every feature and set them up individually.
 		foreach ( self::$features as $name ) {
@@ -83,10 +86,6 @@ class WPCOM_Liveblog_Entry_Extend {
 			// own setup that it is required to complete.
 			$feature->load();
 		}
-
-		// Allow external sources to build the autocomplete config that is
-		// used by the frontend javascript for autocomplete matching.
-		self::$autocomplete = apply_filters( 'liveblog_extend_autocomplete', self::$autocomplete );
 	}
 
 	/**
@@ -114,6 +113,13 @@ class WPCOM_Liveblog_Entry_Extend {
 	 * @return array
 	 */
 	public static function get_autocomplete( $post_id = null ) {
+		// Build the config on first use rather than at plugin load, so it
+		// includes commands added on `after_setup_theme`. External sources
+		// can add to it through this filter.
+		if ( empty( self::$autocomplete ) ) {
+			self::$autocomplete = apply_filters( 'liveblog_extend_autocomplete', array() );
+		}
+
 		$autocomplete = self::$autocomplete;
 
 		$post_id = $post_id ? (int) $post_id : (int) get_the_ID();
@@ -160,7 +166,8 @@ class WPCOM_Liveblog_Entry_Extend {
 	 * @return array
 	 */
 	public static function fix_links_wrapped_in_div( $entry ) {
-		$entry['content'] = preg_replace( '|(<div(?: [^>]*)?>\s*)(https?://[^\s<>"]+)(\s*<\/div>)|i', '<p>${2}</p>', $entry['content'] );
+		// Attributes exclude `<` so a run of unclosed `<div` tags fails in linear time.
+		$entry['content'] = preg_replace( '|(<div(?: [^<>]*)?>\s*)(https?://[^\s<>"]+)(\s*<\/div>)|i', '<p>${2}</p>', $entry['content'] );
 		return $entry;
 	}
 }

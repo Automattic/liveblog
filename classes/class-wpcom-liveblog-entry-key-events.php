@@ -266,11 +266,18 @@ class WPCOM_Liveblog_Entry_Key_Events {
 				'current_key_limit'    => get_post_meta( $post_id, self::META_KEY_LIMIT, true ),
 				'key_name'             => __( 'Template:', 'liveblog' ),
 				'key_format_name'      => __( 'Format:', 'liveblog' ),
-				'key_description'      => __( 'Set template for key events shortcode, select a format and restrict most recent shown.', 'liveblog' ),
-				'key_limit'            => __( 'Limit', 'liveblog' ),
+				'key_description'      => __( 'Choose how the key events shortcode shows key events, and how many of the latest to show. 0 shows them all.', 'liveblog' ),
+				'key_limit'            => __( 'Number to show:', 'liveblog' ),
 				'key_button'           => __( 'Save', 'liveblog' ),
 				'templates'            => array_keys( self::$available_templates ),
 				'formats'              => array_keys( self::$available_formats ),
+				'option_labels'        => array(
+					'timeline'        => __( 'Timeline', 'liveblog' ),
+					'list'            => __( 'List', 'liveblog' ),
+					'first-linebreak' => __( 'First line', 'liveblog' ),
+					'first-sentence'  => __( 'First sentence', 'liveblog' ),
+					'full'            => __( 'Whole entry', 'liveblog' ),
+				),
 			)
 		);
 
@@ -344,8 +351,9 @@ class WPCOM_Liveblog_Entry_Key_Events {
 	 */
 	public static function format_content_first_sentence( $content ) {
 
-		// Grab the first sentence of the content.
-		$content = preg_replace( '/(.*?[?!.](?=\s|$)).*/', '\\1', $content );
+		// Grab the first sentence of the content. Chinese, Japanese, Arabic and
+		// Hindi sentence endings don't need a space after them.
+		$content = preg_replace( '/(.*?(?:[?!.](?=\s|$)|[。！？؟।])).*/u', '\\1', $content );
 
 		// Strip all HTML tags for plain text title.
 		$content = wp_strip_all_tags( $content );
@@ -390,7 +398,7 @@ class WPCOM_Liveblog_Entry_Key_Events {
 		// Define the default shortcode attributes.
 		$atts = shortcode_atts(
 			array(
-				'title' => 'Key Events',
+				'title' => __( 'Key events', 'liveblog' ),
 			),
 			$atts
 		);
