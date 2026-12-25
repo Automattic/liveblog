@@ -280,7 +280,10 @@ final class EntryOrderTest extends TestCase {
 	 */
 	private function reset_static( string $class_name, string $property ): void {
 		$reflection = new ReflectionProperty( $class_name, $property );
-		$reflection->setAccessible( true );
+		// Needed up to PHP 8.0 only, and deprecated in PHP 8.5.
+		if ( PHP_VERSION_ID < 80100 ) {
+			$reflection->setAccessible( true );
+		}
 		$reflection->setValue( null, null );
 	}
 }
