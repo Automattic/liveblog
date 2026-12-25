@@ -4,13 +4,13 @@ import PropTypes from 'prop-types';
 /**
  * Custom Option component for react-select author picker.
  * Must spread innerProps and use innerRef for keyboard navigation to work.
- * @param {Object}   root0
- * @param {Function} root0.innerRef
- * @param {Object}   root0.innerProps
- * @param {Object}   root0.data
- * @param {boolean}  root0.isFocused
- * @param {boolean}  root0.isSelected
- * @param {boolean}  root0.isDisabled
+ * @param {Object}                              root0
+ * @param {import('react').Ref<HTMLDivElement>} root0.innerRef
+ * @param {Object}                              root0.innerProps
+ * @param {Object}                              root0.data
+ * @param {boolean}                             root0.isFocused
+ * @param {boolean}                             root0.isSelected
+ * @param {boolean}                             root0.isDisabled
  */
 const AuthorSelectOption = ( {
 	innerRef,

@@ -44,28 +44,24 @@ class WPCOM_Liveblog_Cron {
 
 		// If Auto Archive is enabled.
 		if ( null !== WPCOM_Liveblog::$auto_archive_days ) {
-			$posts = new WP_Query(
+			// Archive every enabled liveblog whose expiry date has passed.
+			$post_ids = WPCOM_Liveblog::get_liveblog_post_ids(
 				array(
-					'order'    => 'ASC',
-					'orderby'  => 'ID',
-					'meta_key' => 'liveblog', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+					array(
+						'key'   => WPCOM_Liveblog::KEY,
+						'value' => 'enable',
+					),
+					array(
+						'key'     => WPCOM_Liveblog::$auto_archive_expiry_key,
+						'value'   => time(),
+						'compare' => '<',
+						'type'    => 'NUMERIC',
+					),
 				)
 			);
 
-			foreach ( $posts->posts as $post ) {
-				$post_id = $post->ID;
-
-				// Let's grab today's date, convert it to a timestamp and look for any set auto archive date.
-				$today  = strtotime( gmdate( 'Y-m-d H:i:s' ) );
-				$expiry = get_post_meta( $post_id, WPCOM_Liveblog::$auto_archive_expiry_key, true );
-
-				// if we have an expiry date let's compare them and if the
-				// expiry is less than today i.e. it's in the past, let's archive the liveblog.
-				if ( $expiry ) {
-					if ( (int) $expiry < $today ) {
-						WPCOM_Liveblog::set_liveblog_state( $post_id, 'archive' );
-					}
-				}
+			foreach ( $post_ids as $post_id ) {
+				WPCOM_Liveblog::set_liveblog_state( $post_id, 'archive' );
 			}
 		}
 	}
