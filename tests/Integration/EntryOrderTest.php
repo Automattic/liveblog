@@ -207,7 +207,7 @@ final class EntryOrderTest extends TestCase {
 		$meta_box = WPCOM_Liveblog::get_meta_box( get_post( $this->post_id ) );
 
 		$this->assertStringContainsString( 'id="liveblog-entry-order"', $meta_box );
-		$this->assertMatchesRegularExpression( '/<option value="asc"\s+selected/', $meta_box );
+		$this->assertMatchesRegularExpression( '/<option[^>]*\sselected[^>]*>Oldest first/', $meta_box );
 	}
 
 	/**
