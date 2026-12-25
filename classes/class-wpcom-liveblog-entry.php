@@ -493,7 +493,7 @@ class WPCOM_Liveblog_Entry {
 
 		// The original entry changed after insert_comment() cleared the cache,
 		// so clear it again in case a read rebuilt it in between.
-		wp_cache_delete( 'liveblog_entries_asc_' . $args['post_id'], 'liveblog' );
+		wp_cache_delete( 'liveblog_entries_count_' . $args['post_id'], 'liveblog' );
 
 		$entry = self::from_comment( $comment );
 		return $entry;
@@ -546,7 +546,7 @@ class WPCOM_Liveblog_Entry {
 
 		// Entries were removed after insert_comment() cleared the cache, so
 		// clear it again in case a read rebuilt it in between.
-		wp_cache_delete( 'liveblog_entries_asc_' . $args['post_id'], 'liveblog' );
+		wp_cache_delete( 'liveblog_entries_count_' . $args['post_id'], 'liveblog' );
 
 		$entry = self::from_comment( $comment );
 		return $entry;
@@ -635,7 +635,7 @@ class WPCOM_Liveblog_Entry {
 				'comment_author_url'   => $args['user']->user_url,
 			)
 		);
-		wp_cache_delete( 'liveblog_entries_asc_' . $args['post_id'], 'liveblog' );
+		wp_cache_delete( 'liveblog_entries_count_' . $args['post_id'], 'liveblog' );
 		if ( empty( $new_comment_id ) || is_wp_error( $new_comment_id ) ) {
 			return new WP_Error( 'comment-insert', __( 'Error posting entry', 'liveblog' ) );
 		}

@@ -553,10 +553,10 @@ final class EntryTest extends TestCase {
 	 */
 	public function test_update_clears_entries_cache_rebuilt_mid_write(): void {
 		$entry = $this->insert_entry();
-		$key   = 'liveblog_entries_asc_' . $entry->get_post_id();
+		$key   = 'liveblog_entries_count_' . $entry->get_post_id();
 
 		$rebuild = static function () use ( $entry ) {
-			( new WPCOM_Liveblog_Entry_Query( $entry->get_post_id(), 'liveblog' ) )->get_all_entries_asc();
+			( new WPCOM_Liveblog_Entry_Query( $entry->get_post_id(), 'liveblog' ) )->count_entries();
 		};
 		add_action( 'liveblog_update_entry', $rebuild );
 
@@ -579,10 +579,10 @@ final class EntryTest extends TestCase {
 	 */
 	public function test_delete_clears_entries_cache_rebuilt_mid_write(): void {
 		$entry = $this->insert_entry();
-		$key   = 'liveblog_entries_asc_' . $entry->get_post_id();
+		$key   = 'liveblog_entries_count_' . $entry->get_post_id();
 
 		$rebuild = static function () use ( $entry ) {
-			( new WPCOM_Liveblog_Entry_Query( $entry->get_post_id(), 'liveblog' ) )->get_all_entries_asc();
+			( new WPCOM_Liveblog_Entry_Query( $entry->get_post_id(), 'liveblog' ) )->count_entries();
 		};
 		add_action( 'liveblog_delete_entry', $rebuild );
 

@@ -240,6 +240,50 @@ final class RestApiTest extends TestCase {
 	}
 
 	/**
+	 * Test that get_entries_paged returns entries sliced to the requested page.
+	 */
+	public function test_get_entries_paged_returns_requested_page(): void {
+		// Default page size is 5, so 7 entries span 2 pages.
+		$this->setup_entry_test_state( 7 );
+
+		$page_one = WPCOM_Liveblog::get_entries_paged( 1 );
+
+		$this->assertCount( 5, $page_one['entries'] );
+		$this->assertSame( 1, $page_one['page'] );
+		$this->assertSame( 2, $page_one['pages'] );
+		$this->assertSame( 7, $page_one['total'] );
+
+		$page_two = WPCOM_Liveblog::get_entries_paged( 2 );
+
+		$this->assertCount( 2, $page_two['entries'] );
+	}
+
+	/**
+	 * Test that get_entries_paged returns an empty result when there are no entries.
+	 */
+	public function test_get_entries_paged_is_empty(): void {
+		$this->set_liveblog_vars();
+
+		$result = WPCOM_Liveblog::get_entries_paged( 1 );
+
+		$this->assertEmpty( $result['entries'] );
+		$this->assertSame( 0, $result['total'] );
+	}
+
+	/**
+	 * Test that get_entries_paged excludes entries removed via the delete CRUD action.
+	 */
+	public function test_get_entries_paged_excludes_deleted_entries(): void {
+		$entries = $this->setup_entry_test_state( 3 );
+
+		WPCOM_Liveblog::do_crud_entry( 'delete', $this->build_entry_args( array( 'entry_id' => $entries[0]->get_id() ) ) );
+
+		$result = WPCOM_Liveblog::get_entries_paged( 1 );
+
+		$this->assertSame( 2, $result['total'] );
+	}
+
+	/**
 	 * Test for valid return values when getting a single entry.
 	 */
 	public function test_get_single_entry_not_empty(): void {
@@ -1620,7 +1664,7 @@ final class RestApiTest extends TestCase {
 	 *
 	 * The read routes authorise the URL path post ID. A query `post_id` that
 	 * int-casts to the same post but differs as a string (for example `<id> 3`)
-	 * must not be used to build the `liveblog_entries_asc_*` cache key: an
+	 * must not be used to build the `liveblog_entries_count_*` cache key: an
 	 * object cache that strips whitespace from keys would map it onto another
 	 * post's slot, letting an anonymous caller read or overwrite that slot.
 	 *
@@ -1661,11 +1705,11 @@ final class RestApiTest extends TestCase {
 		$seeded_keys   = array_diff(
 			array_unique(
 				array(
-					WPCOM_Liveblog::KEY . '_entries_asc_' . $raw_suffix,
-					WPCOM_Liveblog::KEY . '_entries_asc_' . preg_replace( '/\s+/', '', $raw_suffix ),
+					WPCOM_Liveblog::KEY . '_entries_count_' . $raw_suffix,
+					WPCOM_Liveblog::KEY . '_entries_count_' . preg_replace( '/\s+/', '', $raw_suffix ),
 				)
 			),
-			array( WPCOM_Liveblog::KEY . '_entries_asc_' . $public_id )
+			array( WPCOM_Liveblog::KEY . '_entries_count_' . $public_id )
 		);
 		foreach ( $seeded_keys as $key ) {
 			wp_cache_set( $key, $draft_entries, 'liveblog' );
