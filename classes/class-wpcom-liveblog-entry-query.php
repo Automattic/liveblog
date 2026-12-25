@@ -13,13 +13,30 @@
 class WPCOM_Liveblog_Entry_Query {
 
 	/**
+	 * The liveblog post ID.
+	 *
+	 * @var int
+	 */
+	public $post_id;
+
+	/**
+	 * The comment type and status key of the entries.
+	 *
+	 * @var string
+	 */
+	public $key;
+
+	/**
 	 * Constructor.
+	 *
+	 * The post ID is cast so the entries cache key is always built from an
+	 * integer, whatever the caller passes.
 	 *
 	 * @param int    $post_id The post ID.
 	 * @param string $key     The comment type key.
 	 */
 	public function __construct( $post_id, $key ) {
-		$this->post_id = $post_id;
+		$this->post_id = absint( $post_id );
 		$this->key     = $key;
 	}
 
@@ -41,7 +58,7 @@ class WPCOM_Liveblog_Entry_Query {
 		$args     = wp_parse_args( $args, $defaults );
 		$comments = get_comments( $args );
 
-		return self::entries_from_comments( $comments );
+		return $this->remove_updates_of_deleted_entries( self::entries_from_comments( $comments ) );
 	}
 
 	/**
@@ -113,11 +130,11 @@ class WPCOM_Liveblog_Entry_Query {
 		 * an integer (test_get_by_id_should_return_the_entry). For this to pass, coerce comment_post_ID to
 		 * an integer before using a strict comparison.
 		 */
-		if ( intval( $comment->comment_post_ID ) !== intval( $this->post_id ) || $comment->comment_type !== $this->key || $comment->comment_approved !== $this->key ) {
+		if ( ! $comment || intval( $comment->comment_post_ID ) !== intval( $this->post_id ) || $comment->comment_type !== $this->key || $comment->comment_approved !== $this->key ) {
 			return null;
 		}
-		$entries = self::entries_from_comments( array( $comment ) );
-		return $entries[0];
+		$entries = $this->remove_updates_of_deleted_entries( self::entries_from_comments( array( $comment ) ) );
+		return $entries[0] ?? null;
 	}
 
 	/**
@@ -238,18 +255,19 @@ class WPCOM_Liveblog_Entry_Query {
 	 *
 	 * This matches what WPCOM_Liveblog::flatten_entries() would count: an
 	 * update or delete inserts a new comment that "replaces" the original,
-	 * so the original is excluded once something else replaces it, and a
-	 * delete's own (empty content) tombstone comment is excluded too.
+	 * so an entry and its updates count once, and a deleted entry and the
+	 * delete's own (empty content) tombstone comment don't count at all.
 	 *
 	 * @return int Number of entries.
 	 */
 	public function count_entries() {
 		global $wpdb;
 
-		// Key the cache off the highest comment ID rather than the latest
-		// timestamp: IDs are strictly monotonic, so this can't collide when
-		// several entries land within the same second.
-		$latest_id = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- result only used as a cache key.
+		// Check the cached count against the highest comment ID rather than the
+		// latest timestamp: IDs are strictly monotonic, so this can't collide when
+		// several entries land within the same second. Updates and deletes also
+		// clear the cache, see WPCOM_Liveblog_Entry.
+		$latest_id = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- result only used to check the cache.
 			$wpdb->prepare(
 				"SELECT MAX(comment_ID) FROM $wpdb->comments WHERE comment_post_ID = %d AND comment_type = %s",
 				$this->post_id,
@@ -257,26 +275,39 @@ class WPCOM_Liveblog_Entry_Query {
 			)
 		);
 
-		$cache_key = $this->key . '_entries_count_' . $this->post_id . '_' . $latest_id;
+		$cache_key = $this->key . '_entries_count_' . $this->post_id;
+		$cached    = wp_cache_get( $cache_key, 'liveblog' );
 
-		$count = wp_cache_get( $cache_key, 'liveblog' );
-
-		if ( false !== $count ) {
-			return $count;
+		if ( isset( $cached['latest_id'], $cached['count'] ) && $latest_id === $cached['latest_id'] ) {
+			return $cached['count'];
 		}
 
-		$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- result is cached above.
+		// An entry and its updates count once, under the original entry's ID.
+		// Updates of a deleted entry can still be stored, so skip those too.
+		$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- result is cached below.
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM $wpdb->comments WHERE comment_post_ID = %d AND comment_type = %s AND comment_approved = %s AND comment_content != %s AND comment_ID NOT IN ( SELECT meta_value FROM $wpdb->commentmeta WHERE meta_key = %s )",
+				"SELECT COUNT( DISTINCT COALESCE( cm.meta_value, c.comment_ID ) )
+				FROM $wpdb->comments c
+				LEFT JOIN $wpdb->commentmeta cm ON cm.comment_id = c.comment_ID AND cm.meta_key = %s
+				WHERE c.comment_post_ID = %d AND c.comment_type = %s AND c.comment_approved = %s AND c.comment_content != ''
+				AND COALESCE( cm.meta_value, c.comment_ID ) NOT IN (
+					SELECT dm.meta_value
+					FROM $wpdb->comments d
+					INNER JOIN $wpdb->commentmeta dm ON dm.comment_id = d.comment_ID AND dm.meta_key = %s
+					WHERE d.comment_post_ID = %d AND d.comment_type = %s AND d.comment_approved = %s AND d.comment_content = '' AND dm.meta_value IS NOT NULL
+				)",
+				WPCOM_Liveblog_Entry::REPLACES_META_KEY,
 				$this->post_id,
 				$this->key,
 				$this->key,
-				'',
-				'liveblog_replaces'
+				WPCOM_Liveblog_Entry::REPLACES_META_KEY,
+				$this->post_id,
+				$this->key,
+				$this->key
 			)
 		);
 
-		wp_cache_set( $cache_key, $count, 'liveblog' );
+		wp_cache_set( $cache_key, compact( 'latest_id', 'count' ), 'liveblog' );
 
 		return $count;
 	}
@@ -323,6 +354,73 @@ class WPCOM_Liveblog_Entry_Query {
 		}
 
 		return $entries_by_id;
+	}
+
+	/**
+	 * Remove edits of entries that have since been deleted.
+	 *
+	 * Before 1.14.0, deleting an edited entry left its edit revisions in
+	 * place, so stored data can hold edits whose original entry is gone. A
+	 * delete marker for the same original means those edits must not be served.
+	 *
+	 * The marker may be missing from the entries passed in, for example when
+	 * they were queried by key event meta, which markers do not carry. So for
+	 * an edit whose original is not among them either, look the markers up.
+	 *
+	 * @param array $entries The entries to filter.
+	 * @return array Filtered entries, reindexed.
+	 */
+	private function remove_updates_of_deleted_entries( $entries ) {
+		$present = array();
+		$deleted = array();
+		foreach ( (array) $entries as $entry ) {
+			$present[ $entry->get_id() ] = true;
+			if ( 'delete' === $entry->get_type() ) {
+				$deleted[ $entry->replaces ] = true;
+			}
+		}
+
+		$unresolved = array();
+		foreach ( (array) $entries as $entry ) {
+			if ( 'update' === $entry->get_type() && ! isset( $present[ $entry->replaces ] ) && ! isset( $deleted[ $entry->replaces ] ) ) {
+				$unresolved[] = $entry->replaces;
+			}
+		}
+
+		if ( $unresolved ) {
+			$markers = get_comments(
+				array(
+					'post_id'    => $this->post_id,
+					'type'       => $this->key,
+					'status'     => $this->key,
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+						array(
+							'key'     => WPCOM_Liveblog_Entry::REPLACES_META_KEY,
+							'value'   => array_unique( $unresolved ),
+							'compare' => 'IN',
+						),
+					),
+				)
+			);
+			foreach ( self::entries_from_comments( $markers ) as $marker ) {
+				if ( 'delete' === $marker->get_type() ) {
+					$deleted[ $marker->replaces ] = true;
+				}
+			}
+		}
+
+		if ( empty( $deleted ) ) {
+			return $entries;
+		}
+
+		return array_values(
+			array_filter(
+				$entries,
+				static function ( $entry ) use ( $deleted ) {
+					return 'update' !== $entry->get_type() || ! isset( $deleted[ $entry->replaces ] );
+				}
+			)
+		);
 	}
 
 	/**

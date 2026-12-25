@@ -11,11 +11,15 @@ namespace Automattic\Liveblog\Tests\Integration;
 
 use ReflectionClass;
 use Yoast\WPTestUtils\WPIntegration\TestCase;
+use WP_Comment;
 use WP_REST_Request;
 use WPCOM_Liveblog;
 use WPCOM_Liveblog_Entry;
+use WPCOM_Liveblog_Entry_Extend;
 use WPCOM_Liveblog_Entry_Extend_Feature_Authors;
 use WPCOM_Liveblog_Entry_Extend_Feature_Hashtags;
+use WPCOM_Liveblog_Entry_Key_Events;
+use WPCOM_Liveblog_Entry_Query;
 use WPCOM_Liveblog_Rest_Api;
 
 /**
@@ -38,17 +42,7 @@ final class RestApiTest extends TestCase {
 	public function set_up(): void {
 		parent::set_up();
 
-		// Reset WPCOM_Liveblog static state that leaks between tests. The private
-		// $entry_query is cached on first use and bound to whatever $post_id was
-		// current at that moment, so subsequent tests against a different post
-		// would otherwise see zero entries via the stale query.
-		$reflection  = new ReflectionClass( WPCOM_Liveblog::class );
-		$entry_query = $reflection->getProperty( 'entry_query' );
-		$entry_query->setAccessible( true );
-		$entry_query->setValue( null, null );
-
-		WPCOM_Liveblog::$post_id          = null;
-		WPCOM_Liveblog::$is_rest_api_call = false;
+		$this->reset_liveblog_state();
 
 		global $wp_rest_server;
 		$wp_rest_server = new SpyRestServer();
@@ -57,9 +51,30 @@ final class RestApiTest extends TestCase {
 	}
 
 	/**
+	 * Reset WPCOM_Liveblog static state that leaks between requests.
+	 *
+	 * The private $entry_query is cached on first use and bound to whatever
+	 * $post_id was current at that moment, so later requests against a
+	 * different post would otherwise see zero entries via the stale query.
+	 */
+	private function reset_liveblog_state(): void {
+		$reflection  = new ReflectionClass( WPCOM_Liveblog::class );
+		$entry_query = $reflection->getProperty( 'entry_query' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$entry_query->setAccessible( true );
+		}
+		$entry_query->setValue( null, null );
+
+		WPCOM_Liveblog::$post_id          = null;
+		WPCOM_Liveblog::$is_rest_api_call = false;
+	}
+
+	/**
 	 * Tear down after each test.
 	 */
 	public function tear_down(): void {
+		$this->reset_liveblog_state();
+
 		parent::tear_down();
 
 		global $wp_rest_server;
@@ -91,7 +106,7 @@ final class RestApiTest extends TestCase {
 
 		$this->assertArrayHasKey( 'WPCOM_Liveblog_Rest_Api::register_routes', $test_array );
 
-		// Lets test the existing endpoint base. Should return the same one as above.
+		// Let's test the existing endpoint base. Should return the same one as above.
 		$existing_endpoint_base = WPCOM_Liveblog_Rest_Api::build_endpoint_base();
 		$this->assertSame( $base, $existing_endpoint_base );
 	}
@@ -127,16 +142,16 @@ final class RestApiTest extends TestCase {
 		// Empty the base so we can generate one.
 		WPCOM_Liveblog_Rest_Api::$endpoint_base = null;
 
-		// Lets define the known API namespace.
+		// Let's define the known API namespace.
 		$api_namespace = 'liveblog/v1';
 
-		// Lets set a pretty URL Permalink Structure.
+		// Let's set a pretty URL Permalink Structure.
 		update_option( 'permalink_structure', '/%year%/%monthnum%/%day%/%postname%/' );
 
 		// Now lest fire the method again and see what we get as the method should now detect the new permalink structure and return the pretty endpoint.
 		$base = WPCOM_Liveblog_Rest_Api::build_endpoint_base();
 
-		// Lets make sure something is returned.
+		// Let's make sure something is returned.
 		$this->assertNotNull( $base );
 
 		// Now assert the return matches the expected return.
@@ -190,6 +205,38 @@ final class RestApiTest extends TestCase {
 
 		$this->assertEmpty( $entries['entries'] );
 		$this->assertNull( $entries['latest_timestamp'] );
+	}
+
+	/**
+	 * A window holding more entries than the cap (100) renders only the oldest
+	 * ones, so a client that fell behind catches up over successive polls.
+	 */
+	public function test_get_entries_by_time_caps_entries_to_oldest(): void {
+		$inserted = $this->setup_entry_test_state( 101 );
+
+		$entries = WPCOM_Liveblog::get_entries_by_time( 0, strtotime( '+1 hour' ) );
+
+		$this->assertSame(
+			array_map(
+				static function ( $entry ) {
+					return (int) $entry->get_id();
+				},
+				array_slice( $inserted, 0, 100 )
+			),
+			array_map( 'intval', wp_list_pluck( $entries['entries'], 'id' ) )
+		);
+		$this->assertSame( $inserted[99]->get_timestamp(), $entries['latest_timestamp'] );
+	}
+
+	/**
+	 * A window within the cap still returns every entry.
+	 */
+	public function test_get_entries_by_time_returns_all_entries_under_cap(): void {
+		$this->setup_entry_test_state( 3 );
+
+		$entries = WPCOM_Liveblog::get_entries_by_time( strtotime( '-1 hour' ), strtotime( '+1 hour' ) );
+
+		$this->assertCount( 3, $entries['entries'] );
 	}
 
 	/**
@@ -438,6 +485,20 @@ final class RestApiTest extends TestCase {
 	}
 
 	/**
+	 * The public entries route renders at most 100 entries for an unbounded window.
+	 */
+	public function test_endpoint_get_entries_caps_entries(): void {
+		$post_id = $this->create_liveblog_post();
+		$this->insert_entries( 101, array( 'post_id' => $post_id ) );
+
+		$request  = new WP_REST_Request( 'GET', self::ENDPOINT_BASE . '/' . $post_id . '/entries/0/' . strtotime( '+1 hour' ) );
+		$response = $this->server->dispatch( $request );
+
+		$this->assertEquals( 200, $response->get_status() );
+		$this->assertCount( 100, $response->get_data()['entries'] );
+	}
+
+	/**
 	 * Integration test - Test accessing the get entries endpoint.
 	 */
 	public function test_endpoint_get_entries(): void {
@@ -678,6 +739,40 @@ final class RestApiTest extends TestCase {
 	}
 
 	/**
+	 * Integration test - With the hashtags feature off, the hashtags endpoint
+	 * isn't registered. It used to be registered anyway and returned a 500,
+	 * because its taxonomy doesn't exist without the feature.
+	 */
+	public function test_endpoint_get_hashtags_is_not_registered_when_feature_is_off(): void {
+		global $wp_rest_server, $wp_taxonomies;
+
+		$features = new \ReflectionProperty( WPCOM_Liveblog_Entry_Extend::class, 'features' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$features->setAccessible( true );
+		}
+		$original_features = $features->getValue();
+		$original_taxonomy = $wp_taxonomies['hashtags'];
+
+		$features->setValue( null, array_diff( $original_features, array( 'hashtags' ) ) );
+		unset( $wp_taxonomies['hashtags'] );
+
+		try {
+			$wp_rest_server = new SpyRestServer();
+			do_action( 'rest_api_init' );
+
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+			$post_id  = self::factory()->post->create();
+			$request  = new WP_REST_Request( 'GET', self::ENDPOINT_BASE . '/' . $post_id . '/hashtags/cool' );
+			$response = $wp_rest_server->dispatch( $request );
+
+			$this->assertSame( 404, $response->get_status() );
+		} finally {
+			$features->setValue( null, $original_features );
+			$wp_taxonomies['hashtags'] = $original_taxonomy;
+		}
+	}
+
+	/**
 	 * Integration test - Test accessing the update post state endpoint.
 	 */
 	public function test_endpoint_update_post_state(): void {
@@ -775,7 +870,7 @@ final class RestApiTest extends TestCase {
 	 */
 	public function test_endpoint_entry_preview_bad_request(): void {
 		// The "entry_content" POST data is required for the preview endpoint.
-		// Lets leave it out and expect a 400 bad request response.
+		// Let's leave it out and expect a 400 bad request response.
 
 		// Create an author and set as the current user so the post-scoped permission
 		// check passes and the request is evaluated against argument validation.
@@ -879,6 +974,152 @@ final class RestApiTest extends TestCase {
 		WPCOM_Liveblog::admin_set_liveblog_state_for_post( $post_id, $state, $request_vars );
 
 		return $post_id;
+	}
+
+	/**
+	 * Public REST read routes must not serve the text of a deleted entry's edits.
+	 *
+	 * Covers VIPPLUG-521: the edit revisions of a deleted entry used to survive
+	 * the delete, so the entries-by-time, lazyload and single-entry routes kept
+	 * returning the edited text.
+	 */
+	public function test_rest_reads_serve_only_delete_marker_after_deleting_edited_entry(): void {
+		$this->assert_rest_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry() );
+	}
+
+	/**
+	 * Sites that deleted edited entries before the fix still store the orphaned
+	 * edit revisions. The REST read routes must not serve those either.
+	 */
+	public function test_rest_reads_hide_orphaned_edit_revisions_left_by_earlier_deletes(): void {
+		$this->assert_rest_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry( true ) );
+	}
+
+	/**
+	 * Sites that deleted edited entries before the fix still store the orphaned
+	 * edit revisions. The legacy read endpoints must not serve those either.
+	 */
+	public function test_legacy_reads_hide_orphaned_edit_revisions_left_by_earlier_deletes(): void {
+		$this->assert_legacy_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry( true ) );
+	}
+
+	/**
+	 * Key-event reads query by key meta, which the delete marker does not
+	 * carry, so they must find the marker themselves to hide an orphaned edit
+	 * of a deleted key event. Covers VIPPLUG-576.
+	 */
+	public function test_key_event_reads_hide_orphaned_edit_revisions_left_by_earlier_deletes(): void {
+		list( $post_id, $revision_id ) = $this->create_deleted_edited_entry( true );
+		add_comment_meta( (int) $revision_id, WPCOM_Liveblog_Entry_Key_Events::META_KEY, WPCOM_Liveblog_Entry_Key_Events::META_VALUE );
+
+		$key_events = $this->server->dispatch( new WP_REST_Request( 'GET', self::ENDPOINT_BASE . '/' . $post_id . '/get-key-events/0' ) )->get_data();
+		$this->assertNotContains( 'update', wp_list_pluck( $key_events, 'type' ), 'get-key-events should not serve an edit of the deleted key event.' );
+
+		$query     = new WPCOM_Liveblog_Entry_Query( $post_id, WPCOM_Liveblog::KEY );
+		$shortcode = $query->get_all(
+			array(
+				'meta_key'   => WPCOM_Liveblog_Entry_Key_Events::META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value' => WPCOM_Liveblog_Entry_Key_Events::META_VALUE, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		$this->assertSame( array(), $shortcode, 'The key events shortcode and widget should not get the deleted key event.' );
+		$this->assertNull( $query->get_by_id( $revision_id ), 'get_by_id() should not return an edit of a deleted entry.' );
+	}
+
+	/**
+	 * Assert that the REST read routes serve only the delete marker.
+	 *
+	 * @param int    $post_id     The liveblog post ID.
+	 * @param string $revision_id The comment ID of the deleted entry's edit revision.
+	 */
+	private function assert_rest_reads_serve_only_delete_marker( int $post_id, string $revision_id ): void {
+		$base      = self::ENDPOINT_BASE . '/' . $post_id;
+		$by_time   = $this->server->dispatch( new WP_REST_Request( 'GET', $base . '/entries/' . strtotime( '-1 hour' ) . '/' . strtotime( '+1 hour' ) ) )->get_data();
+		$lazyload  = $this->server->dispatch( new WP_REST_Request( 'GET', $base . '/lazyload/' . strtotime( '+1 day' ) . '/0' ) )->get_data();
+		$single    = $this->server->dispatch( new WP_REST_Request( 'GET', $base . '/entry/' . $revision_id ) )->get_data();
+		$paged     = $this->server->dispatch( new WP_REST_Request( 'GET', $base . '/get-entries/1/0' ) )->get_data();
+		$responses = compact( 'by_time', 'lazyload', 'single', 'paged' );
+
+		$this->assert_only_delete_markers( $responses );
+		$this->assertCount( 1, $by_time['entries'], 'Entries by time should hold only the delete marker.' );
+		$this->assertSame( array(), $single['entries'], 'The edit revision should not be readable by ID.' );
+	}
+
+	/**
+	 * The legacy permalink read endpoints must not serve the text of a deleted
+	 * entry's edits either. They build their JSON with the same WPCOM_Liveblog
+	 * methods that the ajax_* handlers pass to json_return().
+	 */
+	public function test_legacy_reads_serve_only_delete_marker_after_deleting_edited_entry(): void {
+		$this->assert_legacy_reads_serve_only_delete_marker( ...$this->create_deleted_edited_entry() );
+	}
+
+	/**
+	 * Assert that the legacy read endpoints serve only the delete marker.
+	 *
+	 * @param int    $post_id     The liveblog post ID.
+	 * @param string $revision_id The comment ID of the deleted entry's edit revision.
+	 */
+	private function assert_legacy_reads_serve_only_delete_marker( int $post_id, string $revision_id ): void {
+		WPCOM_Liveblog::$post_id = $post_id;
+
+		$responses = array(
+			'by_time'  => WPCOM_Liveblog::get_entries_by_time( strtotime( '-1 hour' ), strtotime( '+1 hour' ) ),
+			'lazyload' => WPCOM_Liveblog::get_lazyload_entries( strtotime( '+1 day' ), 0 ),
+			'single'   => WPCOM_Liveblog::get_single_entry( $revision_id ),
+		);
+
+		$this->assert_only_delete_markers( $responses );
+		$this->assertCount( 1, $responses['by_time']['entries'], 'Entries by time should hold only the delete marker.' );
+		$this->assertSame( array(), $responses['single']['entries'], 'The edit revision should not be readable by ID.' );
+	}
+
+	/**
+	 * Create a liveblog post with one entry that was edited and then deleted.
+	 *
+	 * @param bool $keep_revision Recreate data from before the fix, where the
+	 *                            delete left the edit revision in place.
+	 * @return array{0: int, 1: string} The post ID and the edit revision's comment ID.
+	 */
+	private function create_deleted_edited_entry( bool $keep_revision = false ): array {
+		$post_id = $this->create_liveblog_post();
+		$user    = self::factory()->user->create_and_get();
+		$entry   = $this->insert_entries( 1, array( 'post_id' => $post_id ) )[0];
+		$args    = array(
+			'post_id'  => $post_id,
+			'entry_id' => $entry->get_id(),
+			'user'     => $user,
+		);
+
+		$revision = WPCOM_Liveblog_Entry::update( array_merge( $args, array( 'content' => 'Edited text that was later deleted' ) ) );
+
+		// Hide the revision from the orphan lookup, as the pre-fix query did.
+		$hide_revision = static function ( $query ) use ( $revision ) {
+			$query->query_vars['comment__not_in'] = array_merge( wp_parse_id_list( $query->query_vars['comment__not_in'] ), array( (int) $revision->get_id() ) );
+		};
+		if ( $keep_revision ) {
+			add_action( 'pre_get_comments', $hide_revision );
+		}
+		WPCOM_Liveblog_Entry::delete( array_merge( $args, array( 'content' => '' ) ) );
+		remove_action( 'pre_get_comments', $hide_revision );
+
+		$this->assertSame( $keep_revision, get_comment( $revision->get_id() ) instanceof WP_Comment, 'The edit revision should survive only in pre-fix data.' );
+
+		return array( $post_id, $revision->get_id() );
+	}
+
+	/**
+	 * Assert that every entry in the read responses is an empty delete marker.
+	 *
+	 * @param array<string, array> $responses Read responses keyed by route name.
+	 */
+	private function assert_only_delete_markers( array $responses ): void {
+		foreach ( $responses as $route => $response ) {
+			foreach ( $response['entries'] as $entry ) {
+				$this->assertSame( 'delete', $entry->type, "{$route} should not serve an edit of a deleted entry." );
+				$this->assertSame( '', $entry->content, "{$route} should not serve the deleted text." );
+			}
+		}
 	}
 
 	/**
@@ -1024,7 +1265,7 @@ final class RestApiTest extends TestCase {
 
 		// Without the password satisfied, the gate denies (404).
 		$request = new WP_REST_Request( 'GET', self::ENDPOINT_BASE . '/' . $post_id . '/entry/1' );
-		$request->set_param( 'post_id', $post_id );
+		$request->set_url_params( array( 'post_id' => (string) $post_id ) );
 		$this->assertWPError( WPCOM_Liveblog_Rest_Api::can_read_liveblog( $request ) );
 
 		// With the password satisfied, the gate allows.
@@ -1397,6 +1638,111 @@ final class RestApiTest extends TestCase {
 		// The malformed content is coerced to a string rather than fatally
 		// erroring; the insert succeeds with empty content.
 		$this->assertEquals( 200, $response->get_status() );
+	}
+
+	/**
+	 * Data provider for malformed `post_id` query values.
+	 *
+	 * Each value is a sprintf() pattern applied to the public post ID, so the
+	 * value int-casts to that post but differs from it as a string. The array
+	 * case is passed as a one-element array of that pattern.
+	 *
+	 * @return array<string, array{0: string|string[]}>
+	 */
+	public static function malformed_post_id_query_values(): array {
+		return array(
+			'space and digits' => array( '%d 3' ),
+			'trailing newline' => array( "%d\n" ),
+			'trailing tab'     => array( "%d\t" ),
+			'decimal'          => array( '%d.3' ),
+			'array'            => array( array( '%d' ) ),
+		);
+	}
+
+	/**
+	 * A query-string `post_id` must not reach the entries cache key on read routes.
+	 *
+	 * The read routes authorise the URL path post ID. A query `post_id` that
+	 * int-casts to the same post but differs as a string (for example `<id> 3`)
+	 * must not be used to build the `liveblog_entries_count_*` cache key: an
+	 * object cache that strips whitespace from keys would map it onto another
+	 * post's slot, letting an anonymous caller read or overwrite that slot.
+	 *
+	 * The whitespace-stripping cache is simulated by pre-seeding both the raw
+	 * and the stripped keys with a draft liveblog's entries.
+	 *
+	 * @dataProvider malformed_post_id_query_values
+	 *
+	 * @param string|string[] $pattern Query value pattern for `post_id`.
+	 */
+	public function test_read_endpoints_ignore_query_post_id_for_cache_key( $pattern ): void {
+		$public_id = $this->create_liveblog_post();
+		$entry     = $this->insert_entries( 1, array( 'post_id' => $public_id ) )[0];
+
+		$draft_id = $this->create_liveblog_post();
+		$this->insert_entries(
+			1,
+			array(
+				'post_id' => $draft_id,
+				'content' => 'Draft liveblog entry',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $draft_id,
+				'post_status' => 'draft',
+			)
+		);
+
+		$query_value = is_array( $pattern )
+			? array( sprintf( $pattern[0], $public_id ) )
+			: sprintf( $pattern, $public_id );
+		$raw_suffix  = is_array( $query_value ) ? 'Array' : $query_value;
+
+		// Stripping trailing whitespace maps onto the public post's own slot,
+		// which is harmless, so only seed keys that belong to no real post.
+		$draft_entries = ( new \WPCOM_Liveblog_Entry_Query( $draft_id, WPCOM_Liveblog::KEY ) )->get( array( 'order' => 'ASC' ) );
+		$seeded_keys   = array_diff(
+			array_unique(
+				array(
+					WPCOM_Liveblog::KEY . '_entries_count_' . $raw_suffix,
+					WPCOM_Liveblog::KEY . '_entries_count_' . preg_replace( '/\s+/', '', $raw_suffix ),
+				)
+			),
+			array( WPCOM_Liveblog::KEY . '_entries_count_' . $public_id )
+		);
+		foreach ( $seeded_keys as $key ) {
+			wp_cache_set( $key, $draft_entries, 'liveblog' );
+		}
+
+		wp_set_current_user( 0 );
+
+		foreach ( $this->public_read_urls_for_post( $public_id, (int) $entry->get_id() ) as $url ) {
+			$this->reset_liveblog_state();
+
+			$request = new WP_REST_Request( 'GET', $url );
+			$request->set_query_params( array( 'post_id' => $query_value ) );
+			$response = $this->server->dispatch( $request );
+
+			$this->assertSame( 200, $response->get_status(), $url );
+			$this->assertSame( $public_id, WPCOM_Liveblog::$post_id, $url );
+			$this->assertStringNotContainsString(
+				'Draft liveblog entry',
+				wp_json_encode( $response->get_data() ),
+				$url . ' returned an entry from the draft liveblog.'
+			);
+		}
+
+		$url     = self::ENDPOINT_BASE . '/' . $public_id . '/entries/' . strtotime( '-1 hour' ) . '/' . strtotime( '+1 hour' );
+		$request = new WP_REST_Request( 'GET', $url );
+		$request->set_query_params( array( 'post_id' => $query_value ) );
+		$this->reset_liveblog_state();
+		$entries = $this->server->dispatch( $request )->get_data()['entries'];
+		$this->assertSame( array( $entry->get_id() ), wp_list_pluck( $entries, 'id' ) );
+
+		foreach ( $seeded_keys as $key ) {
+			$this->assertSame( $draft_entries, wp_cache_get( $key, 'liveblog' ), "Cache slot {$key} was modified." );
+		}
 	}
 
 	/**

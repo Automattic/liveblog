@@ -46,6 +46,13 @@ class WPCOM_Liveblog_Entry {
 	private $comment;
 
 	/**
+	 * The ID of the entry this one replaces, or an empty string if it replaces none.
+	 *
+	 * @var string|int
+	 */
+	public $replaces;
+
+	/**
 	 * The entry type (new, update, delete).
 	 *
 	 * @var string
@@ -181,8 +188,14 @@ class WPCOM_Liveblog_Entry {
 	public function get_comment_date_gmt( $d = '', $comment_id = 0 ) {
 		$comment = get_comment( $comment_id );
 
+		// The referenced comment can be gone. For example, the original of a deleted entry
+		// is removed for good once the comment trash is emptied. Use this entry's own date then.
+		if ( ! $comment ) {
+			$comment = $this->comment;
+		}
+
 		// For Unix timestamp format, use DateTimeImmutable to avoid timezone issues with mysql2date.
-		// Fall through to mysql2date if the date is empty or malformed (e.g. deleted entries).
+		// Fall through to mysql2date if the date is empty or malformed.
 		if ( 'U' === $d || 'G' === $d ) {
 			$datetime = DateTimeImmutable::createFromFormat( 'Y-m-d H:i:s', $comment->comment_date_gmt, new DateTimeZone( 'UTC' ) );
 			if ( false !== $datetime ) {
@@ -262,6 +275,21 @@ class WPCOM_Liveblog_Entry {
 	 * @return string Rendered content.
 	 */
 	public static function render_content( $content, $comment = false ) {
+		// Enforce the restricted list at render time too, so entries stored
+		// before the save-time strip was hardened cannot run a restricted
+		// shortcode. Short-circuiting the tag through core's parser catches every
+		// form do_shortcode() would otherwise execute.
+		$block_restricted = static function ( $output, $tag ) {
+			$restricted = apply_filters( 'liveblog_entry_restrict_shortcodes', self::$restricted_shortcodes );
+
+			if ( is_array( $restricted ) && array_key_exists( $tag, $restricted ) ) {
+				return (string) $restricted[ $tag ];
+			}
+
+			return $output;
+		};
+		add_filter( 'pre_do_shortcode_tag', $block_restricted, 10, 2 );
+
 		if ( apply_filters( 'liveblog_entry_enable_embeds', true ) ) {
 			if ( get_option( 'embed_autourls' ) ) {
 				$wpcom_liveblog_entry_embed = new WPCOM_Liveblog_Entry_Embed();
@@ -273,14 +301,19 @@ class WPCOM_Liveblog_Entry {
 		// Filter image attributes based on allowed list.
 		$content = self::filter_image_attributes( $content );
 
-		return apply_filters( 'comment_text', $content, $comment ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP filter.
+		$content = apply_filters( 'comment_text', $content, $comment ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP filter.
+
+		remove_filter( 'pre_do_shortcode_tag', $block_restricted, 10 );
+
+		return $content;
 	}
 
 	/**
 	 * Filter image attributes based on an allowed list.
 	 *
-	 * By default, only 'src' and 'alt' attributes are preserved on <img> tags.
-	 * Developers can extend this using the 'liveblog_image_allowed_attributes' filter.
+	 * By default, 'src', 'alt', 'width' and 'height' are preserved on <img> tags,
+	 * so sizes set by resizing an image in the editor are honoured.
+	 * Developers can change this using the 'liveblog_image_allowed_attributes' filter.
 	 *
 	 * @param string $content The HTML content to filter.
 	 * @return string The filtered HTML content.
@@ -288,16 +321,19 @@ class WPCOM_Liveblog_Entry {
 	 * @example
 	 * // Allow additional attributes:
 	 * add_filter( 'liveblog_image_allowed_attributes', function( $attrs ) {
-	 *     return array_merge( $attrs, [ 'class', 'width', 'height', 'loading', 'data-*' ] );
+	 *     return array_merge( $attrs, [ 'class', 'loading', 'data-*' ] );
 	 * } );
+	 *
+	 * @example
+	 * // Ignore sizes set in the editor:
+	 * add_filter( 'liveblog_image_allowed_attributes', fn() => [ 'src', 'alt' ] );
 	 *
 	 * @example
 	 * // Allow all attributes:
 	 * add_filter( 'liveblog_image_allowed_attributes', fn() => [ '*' ] );
 	 */
 	public static function filter_image_attributes( $content ) {
-		// Get allowed attributes. Default to src and alt for backwards compatibility.
-		$allowed_attributes = apply_filters( 'liveblog_image_allowed_attributes', array( 'src', 'alt' ) );
+		$allowed_attributes = apply_filters( 'liveblog_image_allowed_attributes', array( 'src', 'alt', 'width', 'height' ) );
 
 		// If wildcard is present, return content unchanged.
 		if ( in_array( '*', $allowed_attributes, true ) ) {
@@ -374,11 +410,20 @@ class WPCOM_Liveblog_Entry {
 	public static function insert( $args ) {
 		$args = apply_filters( 'liveblog_before_insert_entry', $args );
 
-		$args['user'] = self::handle_author_select( $args, false );
+		$author = self::get_selected_author( $args );
+		if ( $author ) {
+			$args['user'] = $author;
+		}
 
 		$comment = self::insert_comment( $args );
 		if ( is_wp_error( $comment ) ) {
 			return $comment;
+		}
+
+		// A comment must have a user, so an entry without a selected author is
+		// stored as the inserting user and its authors are hidden.
+		if ( ! $author ) {
+			add_comment_meta( $comment->comment_ID, self::HIDE_AUTHORS_KEY, true );
 		}
 
 		if ( isset( $args['contributor_ids'] ) ) {
@@ -430,12 +475,26 @@ class WPCOM_Liveblog_Entry {
 
 		do_action( 'liveblog_update_entry', $comment->comment_ID, $args['post_id'] );
 		add_comment_meta( $comment->comment_ID, self::REPLACES_META_KEY, $args['entry_id'] );
+
+		// wp_update_comment() runs `pre_comment_content`, which for users without
+		// unfiltered_html is a stricter kses that can itself reassemble a
+		// restricted shortcode, so filter last, after it and any other filter.
+		$filter_content = static function ( $content ) {
+			return self::filter_entry_content( $content );
+		};
+		add_filter( 'pre_comment_content', $filter_content, PHP_INT_MAX );
 		wp_update_comment(
 			array(
 				'comment_ID'      => $args['entry_id'],
-				'comment_content' => wp_filter_post_kses( $args['content'] ),
+				'comment_content' => $args['content'],
 			)
 		);
+		remove_filter( 'pre_comment_content', $filter_content, PHP_INT_MAX );
+
+		// The original entry changed after insert_comment() cleared the cache,
+		// so clear it again in case a read rebuilt it in between.
+		wp_cache_delete( 'liveblog_entries_count_' . $args['post_id'], 'liveblog' );
+
 		$entry = self::from_comment( $comment );
 		return $entry;
 	}
@@ -471,6 +530,9 @@ class WPCOM_Liveblog_Entry {
 		$orphaned_updates = get_comments(
 			array(
 				'post_id'         => $args['post_id'],
+				// Entries use a custom status, which the default 'all' status excludes.
+				'status'          => 'liveblog',
+				'type'            => 'liveblog',
 				'meta_key'        => self::REPLACES_META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 				'meta_value'      => $args['entry_id'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 				'comment__not_in' => array( $comment->comment_ID ), // Exclude the delete entry we just created.
@@ -481,6 +543,11 @@ class WPCOM_Liveblog_Entry {
 		}
 
 		wp_delete_comment( $args['entry_id'] );
+
+		// Entries were removed after insert_comment() cleared the cache, so
+		// clear it again in case a read rebuilt it in between.
+		wp_cache_delete( 'liveblog_entries_count_' . $args['post_id'], 'liveblog' );
+
 		$entry = self::from_comment( $comment );
 		return $entry;
 	}
@@ -558,7 +625,7 @@ class WPCOM_Liveblog_Entry {
 		$new_comment_id = wp_insert_comment(
 			array(
 				'comment_post_ID'      => $args['post_id'],
-				'comment_content'      => wp_filter_post_kses( $args['content'] ),
+				'comment_content'      => self::filter_entry_content( $args['content'] ),
 				'comment_approved'     => 'liveblog',
 				'comment_type'         => 'liveblog',
 				'user_id'              => $args['user']->ID,
@@ -568,13 +635,13 @@ class WPCOM_Liveblog_Entry {
 				'comment_author_url'   => $args['user']->user_url,
 			)
 		);
-		wp_cache_delete( 'liveblog_entries_asc_' . $args['post_id'], 'liveblog' );
+		wp_cache_delete( 'liveblog_entries_count_' . $args['post_id'], 'liveblog' );
 		if ( empty( $new_comment_id ) || is_wp_error( $new_comment_id ) ) {
 			return new WP_Error( 'comment-insert', __( 'Error posting entry', 'liveblog' ) );
 		}
 		$comment = get_comment( $new_comment_id );
 		if ( ! $comment ) {
-			return new WP_Error( 'get-comment', __( 'Error retrieving comment', 'liveblog' ) );
+			return new WP_Error( 'get-comment', __( 'Error retrieving entry', 'liveblog' ) );
 		}
 		return $comment;
 	}
@@ -605,7 +672,7 @@ class WPCOM_Liveblog_Entry {
 	private static function user_object_from_comment_id( $comment_id ) {
 		$original_comment = get_comment( $comment_id );
 		if ( ! $original_comment ) {
-			return new WP_Error( 'get-comment', __( 'Error retrieving comment', 'liveblog' ) );
+			return new WP_Error( 'get-comment', __( 'Error retrieving entry', 'liveblog' ) );
 		}
 		$user_object = get_userdata( $original_comment->user_id );
 		if ( ! $user_object ) {
@@ -655,44 +722,80 @@ class WPCOM_Liveblog_Entry {
 	}
 
 	/**
-	 * Return the user using author_id, if user not found then set as current
-	 * user as a fallback, we store a meta to show that authors are hidden as
-	 * a comment must have an author.
+	 * Sanitize entry content for storage and strip restricted shortcodes from
+	 * the sanitized value.
 	 *
-	 * If an entry_id is supplied we should update it as it is the
-	 * original entry which is used for displaying author information.
+	 * The `liveblog_before_*_entry` strip runs before kses, but kses can itself
+	 * reassemble a restricted shortcode by removing a disallowed tag or a
+	 * backslash from inside it, so the strip must also run on its output. The
+	 * strip can in turn unbalance attribute quoting in the sanitized markup, so
+	 * kses runs again on anything it changed, until both are stable.
 	 *
-	 * @param array    $args     The new Liveblog entry.
-	 * @param int|bool $entry_id If set we should update the original entry.
-	 * @return WP_User The user object.
+	 * @param string $content Entry content, as accepted by wp_filter_post_kses().
+	 * @return string Sanitized content, slashed as wp_filter_post_kses() returns it.
+	 */
+	private static function filter_entry_content( $content ) {
+		$content = wp_filter_post_kses( $content );
+
+		// Capped so a replacement that itself contains a restricted tag cannot
+		// loop forever; render_content() still blocks anything that survives.
+		for ( $i = 0; $i < 5; $i++ ) {
+			$stripped = self::handle_restricted_shortcodes( array( 'content' => $content ) );
+			if ( $stripped['content'] === $content ) {
+				break;
+			}
+			$content = wp_filter_post_kses( (string) $stripped['content'] );
+		}
+
+		return $content;
+	}
+
+	/**
+	 * Return the user selected as the entry's author.
+	 *
+	 * @param array $args The entry arguments.
+	 * @return WP_User|false The selected author, or false when `author_id` is
+	 *                       empty or not an assignable user.
+	 */
+	private static function get_selected_author( $args ) {
+		if ( empty( $args['author_id'] ) || ! self::is_user_assignable_as_author( (int) $args['author_id'] ) ) {
+			return false;
+		}
+
+		return self::get_userdata_with_filter( $args['author_id'] );
+	}
+
+	/**
+	 * Apply the selected author to the original entry being updated, which is
+	 * the entry used for displaying author information.
+	 *
+	 * When no author is selected the original author is kept, as a comment must
+	 * have one, and a meta flag is stored to hide the entry's authors.
+	 *
+	 * @param array $args     The entry arguments.
+	 * @param int   $entry_id The ID of the original entry.
+	 * @return WP_User The user to insert the replacement entry as.
 	 */
 	private static function handle_author_select( $args, $entry_id ) {
-		if ( isset( $args['author_id'] ) && $args['author_id'] && self::is_user_assignable_as_author( (int) $args['author_id'] ) ) {
-			$user_object = self::get_userdata_with_filter( $args['author_id'] );
-			if ( $user_object ) {
-				$args['user'] = $user_object;
-
-				wp_update_comment(
-					array(
-						'comment_ID'           => $entry_id,
-						'user_id'              => $args['user']->ID,
-						'comment_author'       => $args['user']->display_name,
-						'comment_author_email' => $args['user']->user_email,
-						'comment_author_url'   => $args['user']->user_url,
-					)
-				);
-
-				update_comment_meta( $entry_id, self::HIDE_AUTHORS_KEY, false );
-			}
-		} else {
+		$author = self::get_selected_author( $args );
+		if ( ! $author ) {
 			update_comment_meta( $entry_id, self::HIDE_AUTHORS_KEY, true );
+			return $args['user'];
 		}
 
-		if ( isset( $args['contributor_ids'] ) ) {
-			self::add_contributors( $entry_id, $args['contributor_ids'] );
-		}
+		wp_update_comment(
+			array(
+				'comment_ID'           => $entry_id,
+				'user_id'              => $author->ID,
+				'comment_author'       => $author->display_name,
+				'comment_author_email' => $author->user_email,
+				'comment_author_url'   => $author->user_url,
+			)
+		);
 
-		return $args['user'];
+		update_comment_meta( $entry_id, self::HIDE_AUTHORS_KEY, false );
+
+		return $author;
 	}
 
 	/**
