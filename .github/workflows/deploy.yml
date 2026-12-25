@@ -86,7 +86,7 @@ jobs:
           set -eu
 
           HEADER="$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' liveblog.php | head -n1 | tr -d '[:space:]')"
-          CONSTANT="$(sed -n "s/.*const VERSION[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\1/p" liveblog.php | head -n1)"
+          CONSTANT="$(sed -n "s/.*const VERSION[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\1/p" classes/class-wpcom-liveblog.php | head -n1)"
           # WordPress.org serves whatever Stable tag points at, so a stale one
           # silently publishes the previous release under the new version.
           STABLE="$(sed -n 's/^Stable tag:[[:space:]]*//p' README.md | head -n1 | tr -d '[:space:]')"

@@ -40,7 +40,7 @@ The post types that can be liveblogs. Liveblog adds `liveblog` post type support
 * **Parameters:** `string[] $post_types`
 * **Default:** `array( 'post' )`
 * **Since:** 1.10.0
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ```php
 add_filter(
@@ -58,7 +58,7 @@ Fires at the end of `WPCOM_Liveblog::init()`, after supported post types and the
 
 * **Type:** action
 * **Parameters:** none
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_auto_archive_days`
 
@@ -67,7 +67,7 @@ The number of days after the latest entry at which a liveblog is archived automa
 * **Type:** filter
 * **Parameters:** `int|null $days`
 * **Default:** `null` (off)
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ## Output and templates
 
@@ -78,7 +78,7 @@ The markup Liveblog adds to the post content for the React app to render into. A
 * **Type:** filter
 * **Parameters:** `string $liveblog_output`, `string $content` (the post content), `int $post_id`
 * **Default:** `<div id="wpcom-liveblog-container" class="{$post_id}"></div>`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_output_at_top`
 
@@ -88,7 +88,7 @@ Whether the liveblog goes before the post content instead of after it. Only a st
 * **Parameters:** `bool $at_top`
 * **Default:** `false`
 * **Since:** 1.10.0
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_load_default_styles`
 
@@ -98,7 +98,7 @@ Whether to load Liveblog's front-end stylesheet (`build/app.css`). On AMP pages 
 * **Parameters:** `bool $load_styles`
 * **Default:** `true`
 * **Since:** 1.11.0
-* **Files:** `liveblog.php`, `classes/class-wpcom-liveblog-amp.php`
+* **Files:** `classes/class-wpcom-liveblog.php`, `classes/class-wpcom-liveblog-amp.php`
 
 ### `liveblog_template_path`
 
@@ -107,7 +107,7 @@ An extra directory to look for Liveblog's PHP templates in. Applied on `template
 * **Type:** filter
 * **Parameters:** `string|null $path` (absolute, without a trailing slash), `int $post_id`
 * **Default:** `null`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_settings`
 
@@ -115,7 +115,7 @@ The settings passed to the front-end app as `window.liveblog_settings`. Applied 
 
 * **Type:** filter
 * **Parameters:** `array $settings`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_default_image_size`
 
@@ -124,7 +124,7 @@ The image size the editor inserts after an upload. The front end picks this size
 * **Type:** filter
 * **Parameters:** `string $size`
 * **Default:** `'full'`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_author_list_debounce_time`
 
@@ -134,7 +134,7 @@ The debounce time, in milliseconds, for the author list. It is passed to the fro
 * **Parameters:** `int $time`
 * **Default:** `500`
 * **Since:** 1.9.2
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ## Entries lifecycle
 
@@ -189,7 +189,7 @@ The content of an entry being previewed in the editor. The content has already b
 * **Type:** filter
 * **Parameters:** `array $entry`, with the single key `content`
 * **Return:** `array`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_preview_entry`
 
@@ -197,7 +197,7 @@ Fires after a preview has been rendered, before it is returned.
 
 * **Type:** action
 * **Parameters:** `string $html` (the rendered preview)
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_before_edit_entry`
 
@@ -223,7 +223,7 @@ Fires when a set of entries is fetched and the set is not empty. It runs for the
 
 * **Type:** action
 * **Parameters:** `array $result` (the response data, with an `entries` key and, depending on the request, `latest_timestamp`, `refresh_interval`, `pages`, `page`, `total`, `index`, `nextTimestamp` and `previousTimestamp`)
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_entry_request_empty`
 
@@ -231,7 +231,7 @@ Fires instead of `liveblog_entry_request` when the fetched set is empty.
 
 * **Type:** action
 * **Parameters:** none
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_userdata`
 
@@ -249,7 +249,7 @@ The avatar HTML for a user. Used for entry authors and contributors, and for the
 * **Type:** filter
 * **Parameters:** `string $avatar`, `int|string $id_or_email`, `int $size`
 * **Default:** `get_avatar( $id_or_email, $size )`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_entry_avatar_size`
 
@@ -315,7 +315,7 @@ The markup for an image URL that WordPress auto-embeds. Liveblog registers an em
 * **Type:** filter
 * **Parameters:** `string $embed`, `array $matches`, `array $attr`, `string $url`, `array $rawattr`
 * **Default:** `<img src="{$url}" alt="" />`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_embed_sdks`
 
@@ -481,7 +481,7 @@ The class prefix for commands. Applied while the plugin loads, and again when th
 * **Type:** filter
 * **Parameters:** `string $prefix`
 * **Default:** `'type-'`
-* **Files:** `classes/class-wpcom-liveblog-entry-extend-feature-commands.php`, `liveblog.php`
+* **Files:** `classes/class-wpcom-liveblog-entry-extend-feature-commands.php`, `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_command_config`
 
@@ -658,7 +658,7 @@ On AMP pages the value is converted to milliseconds and raised to amp-live-list'
 * **Type:** filter
 * **Parameters:** `int $seconds`
 * **Default:** `10`, or `2` when `WP_DEBUG` is on
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_post_{$post_id}_refresh_interval`
 
@@ -667,7 +667,7 @@ The same as [`liveblog_refresh_interval`](#liveblog_refresh_interval) for one po
 * **Type:** filter
 * **Hook names:** for example `liveblog_post_123_refresh_interval`
 * **Parameters:** `int $seconds`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_endpoint_url`
 
@@ -676,7 +676,7 @@ The base URL the front end uses for entry requests. Sent in the front-end settin
 * **Type:** filter
 * **Parameters:** `string $url`, `int $post_id`
 * **Default:** `{REST base}/liveblog/v1/{$post_id}/`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_ajax_request`
 
@@ -684,7 +684,7 @@ Fires before one of the legacy `<permalink>/liveblog/…` endpoints handles a re
 
 * **Type:** action
 * **Parameters:** `string $method`, one of `ajax_entries_between`, `ajax_crud_entry`, `ajax_single_entry`, `ajax_lazyload_entries`, `ajax_preview_entry` or `ajax_unknown`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_json_return_args`
 
@@ -693,7 +693,7 @@ The arguments for a JSON response from a legacy endpoint or the `set_liveblog_st
 * **Type:** filter
 * **Parameters:** `array $args`, `mixed $data` (the response data)
 * **Default:** `array( 'cache' => DAY_IN_SECONDS )`; entry changes pass `false`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ## REST and permissions
 
@@ -711,7 +711,7 @@ The result passes through [`liveblog_current_user_can_edit_liveblog`](#liveblog_
 * **Type:** filter
 * **Parameters:** `string $capability`
 * **Default:** `'publish_posts'` (`WPCOM_Liveblog::EDIT_CAP`)
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_current_user_can_edit_liveblog`
 
@@ -724,7 +724,7 @@ Use it to take permission away rather than to grant it.
 
 * **Type:** filter
 * **Parameters:** `bool $can_edit`
-* **Files:** `liveblog.php`, `classes/class-wpcom-liveblog-rest-api.php`
+* **Files:** `classes/class-wpcom-liveblog.php`, `classes/class-wpcom-liveblog-rest-api.php`
 
 ```php
 add_filter(
@@ -765,7 +765,7 @@ Extra HTML for the Liveblog meta box, one string per field. Key events add their
 * **Type:** filter
 * **Parameters:** `string[] $extra_fields`, `int $post_id`
 * **Default:** `array()`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_admin_settings_update`
 
@@ -773,7 +773,7 @@ Fires when any button in the meta box is clicked, before the liveblog state is c
 
 * **Type:** action
 * **Parameters:** `array $request_vars`, `int $post_id`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 The meta box always saves through the REST `post_state` route (`WPCOM_Liveblog::USE_REST_API` is `true`), and that route only puts four keys in `$request_vars`:
 
@@ -791,7 +791,7 @@ Fires after a post's liveblog state is set to `enable` or `archive`. It fires ea
 * **Type:** action
 * **Hook names:** `liveblog_enable_post`, `liveblog_archive_post`
 * **Parameters:** `int $post_id`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ### `liveblog_disable_post`
 
@@ -799,7 +799,7 @@ Fires after liveblog is turned off for a post and its state and auto-archive dat
 
 * **Type:** action
 * **Parameters:** `int $post_id`
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`
 
 ## AMP
 
@@ -875,4 +875,4 @@ The schema.org `LiveBlogPosting` data for a liveblog post, printed as JSON-LD in
 * **Type:** filter
 * **Parameters:** `array $metadata`, `WP_Post $post`
 * **Since:** 1.9
-* **File:** `liveblog.php`
+* **File:** `classes/class-wpcom-liveblog.php`

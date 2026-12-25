@@ -39,7 +39,7 @@ jobs:
           VERSION="${TAG#v}"
 
           HEADER="$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' liveblog.php | head -n1 | tr -d '[:space:]')"
-          CONSTANT="$(sed -n "s/.*const VERSION[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\1/p" liveblog.php | head -n1)"
+          CONSTANT="$(sed -n "s/.*const VERSION[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\1/p" classes/class-wpcom-liveblog.php | head -n1)"
           PACKAGE="$(jq -r .version package.json)"
 
           FAILED=0

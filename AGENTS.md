@@ -34,7 +34,7 @@ liveblog/
 
 ### Key classes and files
 
-* `WPCOM_Liveblog` (`liveblog.php`) — the central class. Heavily static. Owns most plugin wiring, the legacy `<permalink>/liveblog/*` AJAX endpoints (`ajax_*` methods), and the post-state machinery.
+* `WPCOM_Liveblog` (`classes/class-wpcom-liveblog.php`) — the central class. Heavily static. Owns most plugin wiring, the legacy `<permalink>/liveblog/*` AJAX endpoints (`ajax_*` methods), and the post-state machinery.
 * `WPCOM_Liveblog_Rest_Api` (`classes/class-wpcom-liveblog-rest-api.php`) — registers the modern `liveblog/v1` REST routes used by the React front end.
 * `WPCOM_Liveblog_Entry` (`classes/class-wpcom-liveblog-entry.php`) — wraps a single entry. Each entry is a WordPress comment.
 * `WPCOM_Liveblog_Entry_Query` (`classes/class-wpcom-liveblog-entry-query.php`) — query API for retrieving entries by time, ID, key-event status, etc.
@@ -94,6 +94,6 @@ See `CONTRIBUTING.md` for setup, checks and the contribution workflow. Key point
 * **Run `composer cs` before committing.** CI rejects PHPCS violations.
 * **Integration tests require `npx --no wp-env start` to be running.** Otherwise they fail at bootstrap. Run `npm ci` before it, so `npx` uses the `@wordpress/env` pinned in `package.json`. Always keep `--no`: without an installed `@wordpress/env`, plain `npx wp-env` fetches the unrelated `wp-env` package from npm.
 * **Comment storage conflicts.** Entries are comments, so be careful with comment moderation, filtering, or other plugins that modify comment queries.
-* **Several version sources.** Versions live in `liveblog.php` (header + `WPCOM_Liveblog::VERSION` constant), the `Stable tag` in `README.md`, and `package.json`. Keep them in sync at release time.
+* **Several version sources.** Versions live in `liveblog.php` (header), `classes/class-wpcom-liveblog.php` (`WPCOM_Liveblog::VERSION` constant), the `Stable tag` in `README.md`, and `package.json`. Keep them in sync at release time.
 * **Hooks and shortcodes are public API.** Themes and integrations rely on the `liveblog_*` actions and filters and on the `[liveblog_key_events]` shortcode; do not rename or remove them without a deprecation cycle.
 * **Static state in `WPCOM_Liveblog`.** The class holds static state (`$post_id`, `$is_rest_api_call`, cached `$entry_query`). Reset these explicitly in tests that need a clean slate.
