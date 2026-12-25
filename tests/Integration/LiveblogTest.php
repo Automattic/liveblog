@@ -205,6 +205,76 @@ final class LiveblogTest extends TestCase {
 	}
 
 	/**
+	 * A legacy endpoint request must leave the entries cache alone. Anyone can
+	 * send one, so clearing the cache here let any visitor force a full
+	 * rebuild on every request.
+	 */
+	public function test_legacy_request_keeps_entries_cache(): void {
+		WPCOM_Liveblog::$post_id = $this->create_liveblog_post();
+		$key                     = 'liveblog_entries_asc_' . WPCOM_Liveblog::$post_id;
+		wp_cache_set( $key, array( 'cached' ), 'liveblog' );
+		set_query_var( WPCOM_Liveblog::URL_ENDPOINT, '1/2' );
+
+		// Stop before the handler sends its response and exits.
+		$stop = static function () {
+			throw new \RuntimeException( 'dispatched' );
+		};
+		add_action( 'liveblog_ajax_request', $stop );
+
+		$method = new \ReflectionMethod( WPCOM_Liveblog::class, 'handle_ajax_request' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
+
+		try {
+			$method->invoke( null );
+			$this->fail( 'The legacy request was not dispatched.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'dispatched', $e->getMessage() );
+		} finally {
+			remove_action( 'liveblog_ajax_request', $stop );
+			set_query_var( WPCOM_Liveblog::URL_ENDPOINT, '' );
+		}
+
+		$this->assertSame( array( 'cached' ), wp_cache_get( $key, 'liveblog' ) );
+	}
+
+	/**
+	 * The legacy crud endpoint must return the saved entry as JSON. It used to
+	 * save the entry and then fatal by calling for_json() on the array
+	 * do_crud_entry() had already built.
+	 */
+	public function test_legacy_crud_returns_the_saved_entry(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		WPCOM_Liveblog::$post_id = $this->create_liveblog_post();
+
+		$_POST['crud_action'] = 'insert';
+		$_POST['content']     = 'Legacy crud entry';
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'wp_rest' );
+
+		// Capture the response instead of letting json_return() exit.
+		$response = null;
+		$capture  = static function ( $args, $data ) use ( &$response ) {
+			$response = $data;
+			throw new \RuntimeException( 'responded' );
+		};
+		add_filter( 'liveblog_json_return_args', $capture, 10, 2 );
+
+		try {
+			WPCOM_Liveblog::ajax_crud_entry();
+			$this->fail( 'The legacy crud endpoint sent no response.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'responded', $e->getMessage() );
+		} finally {
+			remove_filter( 'liveblog_json_return_args', $capture, 10 );
+			unset( $_POST['crud_action'], $_POST['content'], $_REQUEST['_wpnonce'] );
+		}
+
+		$this->assertCount( 1, $response['entries'] );
+		$this->assertStringContainsString( 'Legacy crud entry', $response['entries'][0]->content );
+	}
+
+	/**
 	 * Create a published post with liveblog enabled and return its ID.
 	 *
 	 * @param array<string, mixed> $post_args Optional overrides for the created post.

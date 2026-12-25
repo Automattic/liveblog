@@ -167,7 +167,7 @@ export function deleteEvent( entry, config, nonce = false ) {
 
 export function getAuthors( term, config ) {
 	const settings = {
-		url: `${ config.autocomplete[ 3 ].url }${ term }`,
+		url: `${ config.autocomplete[ 3 ].url }${ encodeURIComponent( term ) }`,
 		method: 'GET',
 		headers: {
 			'X-WP-Nonce': config.nonce,
@@ -180,7 +180,7 @@ export function getAuthors( term, config ) {
 
 export function getHashtags( term, config ) {
 	const settings = {
-		url: `${ config.autocomplete[ 2 ].url }${ term }`,
+		url: `${ config.autocomplete[ 2 ].url }${ encodeURIComponent( term ) }`,
 		method: 'GET',
 		headers: {
 			'X-WP-Nonce': config.nonce,

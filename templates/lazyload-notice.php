@@ -12,7 +12,7 @@
 echo wp_kses_post(
 	sprintf(
 		/* translators: 1: plugin name, 2: plugins page URL */
-		__( 'Please <a href="%2$s">deactivate the %1$s plugin</a> as Liveblog itself comes now with built-in lazyloading.', 'liveblog' ),
+		__( '<a href="%2$s">Deactivate the %1$s plugin</a>. Liveblog now has lazy loading built in.', 'liveblog' ),
 		$plugin,
 		admin_url( 'plugins.php?plugin_status=active' )
 	)

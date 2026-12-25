@@ -181,6 +181,15 @@ final class EntryQueryTest extends TestCase {
 	}
 
 	/**
+	 * Test get_by_id returns null, without a PHP warning, for an ID that doesn't exist.
+	 */
+	public function test_get_by_id_should_return_null_for_missing_comments(): void {
+		$comment_id = $this->create_comment();
+		wp_delete_comment( $comment_id, true );
+		$this->assertNull( $this->entry_query->get_by_id( $comment_id ) );
+	}
+
+	/**
 	 * Test has_any returns false if no entries.
 	 */
 	public function test_has_any_returns_false_if_no_entries(): void {
@@ -254,5 +263,14 @@ final class EntryQueryTest extends TestCase {
 	 */
 	public static function get_entry_id( WPCOM_Liveblog_Entry $entry ): int {
 		return (int) $entry->get_id();
+	}
+
+	/**
+	 * The constructor casts the post ID so the entries cache key is always built from an integer.
+	 */
+	public function test_constructor_casts_post_id_to_int(): void {
+		$query = new WPCOM_Liveblog_Entry_Query( "12 3\n", 'liveblog' );
+
+		$this->assertSame( 12, $query->post_id );
 	}
 }

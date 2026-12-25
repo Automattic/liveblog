@@ -18,20 +18,6 @@ class EventsContainer extends Component {
 			showPopup: false,
 			keyEventToRemove: null,
 		};
-
-		this.delete = ( key ) => {
-			/* eslint no-alert: 0 */
-			if (
-				window.confirm(
-					__(
-						'Are you sure you want to delete this entry?',
-						'liveblog'
-					)
-				)
-			) {
-				this.props.deleteEvent( key );
-			}
-		};
 	}
 
 	confirmDeletion( key ) {
