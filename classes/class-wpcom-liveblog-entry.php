@@ -473,7 +473,8 @@ class WPCOM_Liveblog_Entry {
 			return $comment;
 		}
 
-		do_action( 'liveblog_update_entry', $comment->comment_ID, $args['post_id'] );
+		// Store which entry this replaces before firing the action, so
+		// listeners can find the original entry.
 		add_comment_meta( $comment->comment_ID, self::REPLACES_META_KEY, $args['entry_id'] );
 
 		// wp_update_comment() runs `pre_comment_content`, which for users without
@@ -483,6 +484,7 @@ class WPCOM_Liveblog_Entry {
 			return self::filter_entry_content( $content );
 		};
 		add_filter( 'pre_comment_content', $filter_content, PHP_INT_MAX );
+		do_action( 'liveblog_update_entry', $comment->comment_ID, $args['post_id'] );
 		wp_update_comment(
 			array(
 				'comment_ID'      => $args['entry_id'],
