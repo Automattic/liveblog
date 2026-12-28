@@ -6,7 +6,7 @@
 
 ### Security
 
-* Entries published with the author field cleared no longer name the account that posted them. The `css_classes` field in the public entry data included the account's `comment-author-<nicename>` class, and `WPCOM_Liveblog_Entry::get_fields_for_render()` also returned its avatar and author link by @GaryJones in https://github.com/Automattic/liveblog/pull/1090 (reported by foo121 via HackerOne #4377929)
+* Entries published with the author field cleared no longer name the account that posted them. The `css_classes` field in the public entry data included the account's `comment-author-<nicename>` class, and `WPCOM_Liveblog_Entry::get_fields_for_render()` also returned its avatar and author link by @GaryJones in https://github.com/Automattic/liveblog/pull/1090 (reported by foo121 via HackerOne)
 
 ### Maintenance
 
@@ -22,7 +22,7 @@
 
 ### Security
 
-* Key events that were edited and then deleted before 1.14.0 no longer have their edited text served by the key events REST route, or passed to the template by the key events shortcode and widget by @GaryJones in https://github.com/Automattic/liveblog/pull/1083 (reported by @gravion-ux via HackerOne #4300291)
+* Key events that were edited and then deleted before 1.14.0 no longer have their edited text served by the key events REST route, or passed to the template by the key events shortcode and widget by @GaryJones in https://github.com/Automattic/liveblog/pull/1083 (reported by @gravion-ux via HackerOne)
 
 ### Maintenance
 
@@ -83,7 +83,7 @@
 
 ### Security
 
-* fix: gate legacy AJAX and AMP reads on the post password by @GaryJones in https://github.com/Automattic/liveblog/pull/992 (reported by lbao47 via HackerOne #3784474 / CWE-862 / CWE-200)
+* fix: gate legacy AJAX and AMP reads on the post password by @GaryJones in https://github.com/Automattic/liveblog/pull/992 (reported by lbao47 via HackerOne)
 
 ### Fixed
 
