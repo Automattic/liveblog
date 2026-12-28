@@ -5,7 +5,7 @@ Tags: liveblog, live blog, real-time, news, sports
 Requires at least: 6.4  
 Requires PHP: 7.4  
 Tested up to: 7.2  
-Stable tag: 1.14.1  
+Stable tag: 1.14.2  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,10 @@ See [CONTRIBUTING.md](https://github.com/Automattic/liveblog/blob/main/CONTRIBUT
 
 The highlights of recent releases are below. Every change, including older releases, is listed in [CHANGELOG.md](https://github.com/Automattic/liveblog/blob/main/CHANGELOG.md).
 
+### 1.14.2
+
+- **Security:** Entries published with the author field cleared no longer name the account that posted them.
+
 ### 1.14.1
 
 - **Security:** The text of key events that were edited and then deleted before 1.14.0 is no longer readable.
@@ -85,6 +89,10 @@ The highlights of recent releases are below. Every change, including older relea
 - **Fixed:** The front-end editor no longer crashes, and image sizes set in the editor are kept.
 
 ## Upgrade Notice
+
+### 1.14.2
+
+Fixes a security issue that revealed who posted an entry published without an author. Purge any page cache after upgrading, because cached responses keep the old data until they expire.
 
 ### 1.14.1
 
