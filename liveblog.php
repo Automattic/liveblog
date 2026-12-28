@@ -3,7 +3,7 @@
  * Plugin Name: Liveblog
  * Plugin URI: http://wordpress.org/extend/plugins/liveblog/
  * Description: Adds a live blog to a post: short, timestamped updates that appear for readers without reloading the page.
- * Version:     1.14.1
+ * Version:     1.14.2
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author:      WordPress.com VIP, Big Bite Creative and contributors
@@ -35,7 +35,7 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		 *
 		 * @var string
 		 */
-		const VERSION = '1.14.1';
+		const VERSION = '1.14.2';
 
 		/**
 		 * Rewrites version for flushing rewrite rules.
@@ -1294,6 +1294,9 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 		/**
 		 * Add a liveblog class to each comment, so they can be styled.
 		 *
+		 * Also removes the classes core adds to identify the comment's user when
+		 * the entry's authors are hidden, as entries are served publicly.
+		 *
 		 * @param array  $classes    The existing classes.
 		 * @param string $css_class  The class name.
 		 * @param int    $comment_id The comment ID.
@@ -1303,6 +1306,10 @@ if ( ! class_exists( 'WPCOM_Liveblog' ) ) :
 			if ( self::KEY === get_comment_type( $comment_id ) ) {
 				$classes[] = 'liveblog-entry';
 				$classes[] = 'liveblog-entry-class-' . $comment_id;
+
+				if ( WPCOM_Liveblog_Entry::are_authors_hidden( $comment_id ) ) {
+					$classes = array_values( preg_grep( '/^(?:comment-author-.*|byuser|bypostauthor)$/', $classes, PREG_GREP_INVERT ) );
+				}
 			}
 			return $classes;
 		}

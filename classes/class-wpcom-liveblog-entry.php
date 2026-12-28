@@ -248,6 +248,7 @@ class WPCOM_Liveblog_Entry {
 		$avatar_size  = apply_filters( 'liveblog_entry_avatar_size', self::DEFAULT_AVATAR_SIZE );
 		$comment_text = get_comment_text( $entry_id );
 		$css_classes  = implode( ' ', get_comment_class( '', $entry_id, $post_id ) );
+		$hide_authors = self::are_authors_hidden( $entry_id );
 		$entry        = array(
 			'entry_id'               => $entry_id,
 			'post_id'                => $post_id,
@@ -255,8 +256,8 @@ class WPCOM_Liveblog_Entry {
 			'content'                => self::render_content( $comment_text, $this->comment ),
 			'original_content'       => apply_filters( 'liveblog_before_edit_entry', $comment_text ),
 			'avatar_size'            => $avatar_size,
-			'avatar_img'             => WPCOM_Liveblog::get_avatar( $this->comment->comment_author_email, $avatar_size ),
-			'author_link'            => get_comment_author_link( $entry_id ),
+			'avatar_img'             => $hide_authors ? '' : WPCOM_Liveblog::get_avatar( $this->comment->comment_author_email, $avatar_size ),
+			'author_link'            => $hide_authors ? '' : get_comment_author_link( $entry_id ),
 			'entry_date'             => get_comment_date( get_option( 'date_format' ), $entry_id ),
 			'entry_time'             => get_comment_date( get_option( 'time_format' ), $entry_id ),
 			'timestamp'              => $this->get_timestamp(),
@@ -914,15 +915,24 @@ class WPCOM_Liveblog_Entry {
 	}
 
 	/**
+	 * Whether an entry was saved without a selected author, so nothing sent to
+	 * readers may identify the user it is stored as.
+	 *
+	 * @param int $comment_id The ID of the original entry, not of an update that replaces it.
+	 * @return bool True when the entry's authors are hidden.
+	 */
+	public static function are_authors_hidden( $comment_id ) {
+		return (bool) get_comment_meta( $comment_id, self::HIDE_AUTHORS_KEY, true );
+	}
+
+	/**
 	 * Return an array of authors, based on the original comment author and its contributors.
 	 *
 	 * @param int $comment_id The ID of the comment.
 	 * @return array The authors.
 	 */
 	public static function get_authors( $comment_id ) {
-		$hide_authors = get_comment_meta( $comment_id, self::HIDE_AUTHORS_KEY, true );
-
-		if ( $hide_authors ) {
+		if ( self::are_authors_hidden( $comment_id ) ) {
 			return array();
 		}
 
