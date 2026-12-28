@@ -8,16 +8,16 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-18T14:36:58+00:00\n"
-"Project-Id-Version: Liveblog 1.14.1\n"
+"POT-Creation-Date: 2026-12-28T23:30:38+00:00\n"
+"Project-Id-Version: Liveblog 1.14.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/liveblog\n"
 "X-Domain: liveblog\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: liveblog.php:3
-#: liveblog.php:1631
-#: liveblog.php:1867
+#: liveblog.php:1638
+#: liveblog.php:1874
 msgid "Liveblog"
 msgstr ""
 
@@ -198,32 +198,32 @@ msgstr ""
 msgid "Key events"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:448
-#: classes/class-wpcom-liveblog-entry.php:512
-#: classes/class-wpcom-liveblog-entry.php:563
+#: classes/class-wpcom-liveblog-entry.php:449
+#: classes/class-wpcom-liveblog-entry.php:513
+#: classes/class-wpcom-liveblog-entry.php:564
 msgid "Missing entry ID"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:611
+#: classes/class-wpcom-liveblog-entry.php:612
 msgid "Entry not found in this liveblog."
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:640
+#: classes/class-wpcom-liveblog-entry.php:641
 msgid "Error posting entry"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:644
-#: classes/class-wpcom-liveblog-entry.php:675
+#: classes/class-wpcom-liveblog-entry.php:645
+#: classes/class-wpcom-liveblog-entry.php:676
 msgid "Error retrieving entry"
 msgstr ""
 
 #. translators: 1: argument.
-#: classes/class-wpcom-liveblog-entry.php:660
+#: classes/class-wpcom-liveblog-entry.php:661
 #, php-format
 msgid "Missing entry argument: %s"
 msgstr ""
 
-#: classes/class-wpcom-liveblog-entry.php:679
+#: classes/class-wpcom-liveblog-entry.php:680
 msgid "Error retrieving user"
 msgstr ""
 
@@ -232,8 +232,8 @@ msgid "Liveblog not found."
 msgstr ""
 
 #: classes/class-wpcom-liveblog-rest-api.php:507
-#: liveblog.php:1977
-#: liveblog.php:2012
+#: liveblog.php:1984
+#: liveblog.php:2019
 msgid "Sorry, you are not allowed to edit this liveblog."
 msgstr ""
 
@@ -273,94 +273,94 @@ msgstr ""
 msgid "Unknown liveblog action"
 msgstr ""
 
-#: liveblog.php:1671
+#: liveblog.php:1678
 msgid "Visit the liveblog &rarr;"
 msgstr ""
 
-#: liveblog.php:1677
+#: liveblog.php:1684
 msgctxt "turn on the liveblog"
 msgid "Enable"
 msgstr ""
 
-#: liveblog.php:1678
+#: liveblog.php:1685
 msgid "Adds a liveblog to this post. Editors get posting tools, and visitors see new entries as they are published."
 msgstr ""
 
 #. translators: %s: optional link to view the liveblog
-#: liveblog.php:1681
+#: liveblog.php:1688
 #, php-format
 msgid "There is an <strong>enabled</strong> liveblog on this post.%s"
 msgstr ""
 
-#: liveblog.php:1689
+#: liveblog.php:1696
 msgctxt "archive the liveblog"
 msgid "Archive"
 msgstr ""
 
-#: liveblog.php:1690
+#: liveblog.php:1697
 msgid "Archives the liveblog on this post. Visitors still see its entries, but posting tools are hidden."
 msgstr ""
 
 #. translators: %s: optional link to view the liveblog archive
-#: liveblog.php:1693
+#: liveblog.php:1700
 #, php-format
 msgid "There is an <strong>archived</strong> liveblog on this post.%s"
 msgstr ""
 
-#: liveblog.php:1701
+#: liveblog.php:1708
 msgctxt "turn off the liveblog"
 msgid "Disable"
 msgstr ""
 
-#: liveblog.php:1702
+#: liveblog.php:1709
 msgid "Removes the liveblog from this post. Its entries are kept, and come back if you enable it again."
 msgstr ""
 
-#: liveblog.php:1712
+#: liveblog.php:1719
 msgid "This is a normal WordPress post, without a liveblog."
 msgstr ""
 
-#: liveblog.php:1716
+#: liveblog.php:1723
 msgid "Settings have been successfully updated."
 msgstr ""
 
 #. translators: 1: post ID.
-#: liveblog.php:1742
+#: liveblog.php:1749
 #, php-format
 msgid "The post is a revision: %s"
 msgstr ""
 
 #. translators: 1: post ID.
-#: liveblog.php:1746
+#: liveblog.php:1753
 #, php-format
 msgid "Non-existing post ID: %s"
 msgstr ""
 
-#: liveblog.php:1869
+#: liveblog.php:1876
 msgid "Liveblog (archived)"
 msgstr ""
 
-#: liveblog.php:1900
+#: liveblog.php:1907
 msgid "Filter liveblogs"
 msgstr ""
 
-#: liveblog.php:1901
+#: liveblog.php:1908
 msgid "Any liveblogs"
 msgstr ""
 
-#: liveblog.php:1902
+#: liveblog.php:1909
 msgid "Enabled liveblogs"
 msgstr ""
 
-#: liveblog.php:1903
+#: liveblog.php:1910
 msgid "Archived liveblogs"
 msgstr ""
 
-#: liveblog.php:1904
+#: liveblog.php:1911
 msgid "No liveblogs"
 msgstr ""
 
-#: liveblog.php:2024
+#: liveblog.php:2031
 msgid "Sorry, we could not authenticate you."
 msgstr ""
 
