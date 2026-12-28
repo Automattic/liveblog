@@ -113,7 +113,8 @@ class WPCOM_Liveblog_WP_CLI extends WP_CLI_Command {
 										),
 										array( 'comment_id' => $entry_id )
 									);
-									update_meta_cache( 'comment', array( $entry_id ) );
+									// update_meta_cache() skips entries that are already cached, so drop the stale value.
+									wp_cache_delete( $entry_id, 'comment_meta' );
 								}
 							}
 						}
