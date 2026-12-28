@@ -211,7 +211,7 @@ final class LiveblogTest extends TestCase {
 	 */
 	public function test_legacy_request_keeps_entries_cache(): void {
 		WPCOM_Liveblog::$post_id = $this->create_liveblog_post();
-		$key                     = 'liveblog_entries_asc_' . WPCOM_Liveblog::$post_id;
+		$key                     = 'liveblog_entries_count_' . WPCOM_Liveblog::$post_id;
 		wp_cache_set( $key, array( 'cached' ), 'liveblog' );
 		set_query_var( WPCOM_Liveblog::URL_ENDPOINT, '1/2' );
 

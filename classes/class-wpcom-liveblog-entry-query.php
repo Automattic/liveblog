@@ -214,15 +214,31 @@ class WPCOM_Liveblog_Entry_Query {
 	}
 
 	/**
-	 * Get entries between two timestamps from all entries.
+	 * Get entries between two timestamps, queried directly from the database.
+	 *
+	 * Replaces the old approach of caching the full list of entries and
+	 * slicing out the requested range in PHP. That breaks down on large
+	 * Liveblog posts, since the cached list can exceed the memcache object
+	 * size limit and gets dropped on every write.
 	 *
 	 * @param int $start_timestamp The start timestamp.
 	 * @param int $end_timestamp   The end timestamp.
 	 * @return array Filtered entries.
 	 */
 	public function get_between_timestamps( $start_timestamp, $end_timestamp ) {
-		$all_entries = $this->get_all_entries_asc();
-		return $this->find_between_timestamps( $all_entries, $start_timestamp, $end_timestamp );
+		$args = array(
+			'order'      => 'ASC',
+			'date_query' => array(
+				'column'    => 'comment_date_gmt',
+				'after'     => gmdate( 'Y-m-d H:i:s', $start_timestamp ),
+				'before'    => gmdate( 'Y-m-d H:i:s', $end_timestamp ),
+				'inclusive' => true,
+			),
+		);
+
+		$entries = $this->get( $args );
+
+		return self::remove_replaced_entries( $entries );
 	}
 
 	/**
@@ -235,20 +251,65 @@ class WPCOM_Liveblog_Entry_Query {
 	}
 
 	/**
-	 * Get all entries in ascending order.
+	 * Get the total number of entries for a Liveblog post.
 	 *
-	 * @return array Entries in ascending order.
+	 * This matches what WPCOM_Liveblog::flatten_entries() would count: an
+	 * update or delete inserts a new comment that "replaces" the original,
+	 * so an entry and its updates count once, and a deleted entry and the
+	 * delete's own (empty content) tombstone comment don't count at all.
+	 *
+	 * @return int Number of entries.
 	 */
-	public function get_all_entries_asc() {
-		$cached_entries_asc_key = $this->key . '_entries_asc_' . $this->post_id;
-		$cached_entries_asc     = wp_cache_get( $cached_entries_asc_key, 'liveblog' );
-		if ( false !== $cached_entries_asc ) {
-			// Caches built before 1.14.0 can still hold edits of deleted entries.
-			return $this->remove_updates_of_deleted_entries( $cached_entries_asc );
+	public function count_entries() {
+		global $wpdb;
+
+		// Check the cached count against the highest comment ID rather than the
+		// latest timestamp: IDs are strictly monotonic, so this can't collide when
+		// several entries land within the same second. Updates and deletes also
+		// clear the cache, see WPCOM_Liveblog_Entry.
+		$latest_id = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- result only used to check the cache.
+			$wpdb->prepare(
+				"SELECT MAX(comment_ID) FROM $wpdb->comments WHERE comment_post_ID = %d AND comment_type = %s",
+				$this->post_id,
+				$this->key
+			)
+		);
+
+		$cache_key = $this->key . '_entries_count_' . $this->post_id;
+		$cached    = wp_cache_get( $cache_key, 'liveblog' );
+
+		if ( isset( $cached['latest_id'], $cached['count'] ) && $latest_id === $cached['latest_id'] ) {
+			return $cached['count'];
 		}
-		$all_entries_asc = $this->get( array( 'order' => 'ASC' ) );
-		wp_cache_set( $cached_entries_asc_key, $all_entries_asc, 'liveblog' );
-		return $all_entries_asc;
+
+		// An entry and its updates count once, under the original entry's ID.
+		// Updates of a deleted entry can still be stored, so skip those too.
+		$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- result is cached below.
+			$wpdb->prepare(
+				"SELECT COUNT( DISTINCT COALESCE( cm.meta_value, c.comment_ID ) )
+				FROM $wpdb->comments c
+				LEFT JOIN $wpdb->commentmeta cm ON cm.comment_id = c.comment_ID AND cm.meta_key = %s
+				WHERE c.comment_post_ID = %d AND c.comment_type = %s AND c.comment_approved = %s AND c.comment_content != ''
+				AND COALESCE( cm.meta_value, c.comment_ID ) NOT IN (
+					SELECT dm.meta_value
+					FROM $wpdb->comments d
+					INNER JOIN $wpdb->commentmeta dm ON dm.comment_id = d.comment_ID AND dm.meta_key = %s
+					WHERE d.comment_post_ID = %d AND d.comment_type = %s AND d.comment_approved = %s AND d.comment_content = '' AND dm.meta_value IS NOT NULL
+				)",
+				WPCOM_Liveblog_Entry::REPLACES_META_KEY,
+				$this->post_id,
+				$this->key,
+				$this->key,
+				WPCOM_Liveblog_Entry::REPLACES_META_KEY,
+				$this->post_id,
+				$this->key,
+				$this->key
+			)
+		);
+
+		wp_cache_set( $cache_key, compact( 'latest_id', 'count' ), 'liveblog' );
+
+		return $count;
 	}
 
 	/**
