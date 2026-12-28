@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.2] - 2026-12-28
+
+**This release fixes a security issue. If you publish entries with the author field cleared, upgrade and then purge any page cache, because cached responses keep the old data until they expire.**
+
+### Security
+
+* Entries published with the author field cleared no longer name the account that posted them. The `css_classes` field in the public entry data included the account's `comment-author-<nicename>` class, and `WPCOM_Liveblog_Entry::get_fields_for_render()` also returned its avatar and author link by @GaryJones in https://github.com/Automattic/liveblog/pull/1090 (reported by foo121 via HackerOne #4377929)
+
+### Maintenance
+
+* Update development dependencies by @dependabot
+
 ## [1.14.1] - 2026-12-18
 
 **This release completes a security fix from 1.14.0. If you deleted key events on an earlier version, upgrade to stop their edited text being readable.**
@@ -467,6 +479,7 @@ Fixed problems:
 * Initial release
 
 
+[1.14.2]: https://github.com/Automattic/liveblog/compare/1.14.1...1.14.2
 [1.14.1]: https://github.com/Automattic/liveblog/compare/1.14.0...1.14.1
 [1.14.0]: https://github.com/Automattic/liveblog/compare/1.13.0...1.14.0
 [1.13.0]: https://github.com/Automattic/liveblog/compare/1.12.2...1.13.0
