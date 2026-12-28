@@ -111,7 +111,7 @@ Every route that returns entries uses the shape built by `WPCOM_Liveblog_Entry::
 | `type` | string | `new`, `update` or `delete`. A `delete` entry has empty `render` and `content`. |
 | `render` | string | The content rendered as HTML, with embeds and shortcodes processed. Restricted shortcodes are blocked. |
 | `content` | string | The stored content, passed through `liveblog_before_edit_entry` (for example, emoji images turned back into `:emoji:`). This is what the editor loads. |
-| `css_classes` | string | Space-separated classes from `get_comment_class()` for the original entry. |
+| `css_classes` | string | Space-separated classes from `get_comment_class()` for the original entry. When the entry's authors are hidden, the classes that identify its user (`comment-author-*`, `byuser` and `bypostauthor`) are left out. |
 | `timestamp` | integer | Unix timestamp (GMT) of this entry, or of this edit for an update or delete. |
 | `authors` | array | The entry author followed by any contributors, each with `id`, `key` (lowercase nicename), `name` and `avatar` (an `<img>` tag). Empty when the entry was saved without a selected author. |
 | `entry_time` | integer | Unix timestamp (GMT) of the original entry. If the original has been deleted for good, the entry's own time. |

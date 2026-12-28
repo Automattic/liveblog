@@ -541,6 +541,60 @@ final class EntryTest extends TestCase {
 	}
 
 	/**
+	 * An entry with hidden authors must not identify the user it is stored as
+	 * through its CSS classes, avatar or author link, whether the authors were
+	 * hidden on insert or by a later update, or the entry has been deleted.
+	 */
+	public function test_hidden_authors_are_not_identified_by_entry_fields(): void {
+		$user    = self::factory()->user->create_and_get(
+			array(
+				'role'          => 'author',
+				'user_nicename' => 'jane-reporter',
+				'display_name'  => 'Jane Reporter',
+			)
+		);
+		$post_id = self::factory()->post->create( array( 'post_author' => $user->ID ) );
+		$args    = array(
+			'post_id' => $post_id,
+			'user'    => $user,
+		);
+
+		$inserted = $this->insert_entry( $args );
+		$visible  = $this->insert_entry( array_merge( $args, array( 'author_id' => $user->ID ) ) );
+
+		// Control: the same user is identified while the authors are shown.
+		$this->assertStringContainsString( 'byuser comment-author-jane-reporter bypostauthor', $visible->for_json()->css_classes );
+		$fields = $visible->get_fields_for_render();
+		$this->assertStringContainsString( 'comment-author-jane-reporter', $fields['css_classes'] );
+		$this->assertStringContainsString( '<img', $fields['avatar_img'] );
+		$this->assertStringContainsString( 'Jane Reporter', $fields['author_link'] );
+
+		$target  = array_merge( $args, array( 'entry_id' => $visible->get_id() ) );
+		$updated = WPCOM_Liveblog_Entry::update( $this->build_entry_args( $target ) );
+		$this->assert_entry_does_not_identify_user( $inserted );
+		$this->assert_entry_does_not_identify_user( $updated );
+
+		$deleted = WPCOM_Liveblog_Entry::delete( $this->build_entry_args( $target ) );
+		$this->assert_entry_does_not_identify_user( $deleted );
+	}
+
+	/**
+	 * Assert that neither set of entry fields identifies the entry's user.
+	 *
+	 * @param WPCOM_Liveblog_Entry $entry The entry to check.
+	 */
+	private function assert_entry_does_not_identify_user( WPCOM_Liveblog_Entry $entry ): void {
+		$fields = $entry->get_fields_for_render();
+
+		foreach ( array( $entry->for_json()->css_classes, $fields['css_classes'] ) as $css_classes ) {
+			$this->assertDoesNotMatchRegularExpression( '/comment-author-|byuser|bypostauthor/', $css_classes );
+			$this->assertStringContainsString( 'liveblog-entry', $css_classes );
+		}
+		$this->assertSame( '', $fields['avatar_img'] );
+		$this->assertSame( '', $fields['author_link'] );
+	}
+
+	/**
 	 * Set liveblog hook fired global.
 	 */
 	public static function set_liveblog_hook_fired(): void {
